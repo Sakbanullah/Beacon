@@ -71,6 +71,20 @@ function toPublic(service) {
 
 const STATUS_WEIGHT = { up: 1, degraded: 0.35, down: 0 }
 
+const SEVERITY_RANK = { critical: 0, major: 1, minor: 2, warning: 3 }
+
+/** Open incidents first (most severe first); resolved ones newest first. */
+function compareIncidents(a, b) {
+  const resolvedA = a.status === 'resolved' ? 1 : 0
+  const resolvedB = b.status === 'resolved' ? 1 : 0
+  if (resolvedA !== resolvedB) return resolvedA - resolvedB
+  if (resolvedA === 0) {
+    const severity = (SEVERITY_RANK[a.severity] ?? 9) - (SEVERITY_RANK[b.severity] ?? 9)
+    if (severity) return severity
+  }
+  return b.startedAt - a.startedAt
+}
+
 export function createWorkspace(store, { seedNow = null, latency = null } = {}) {
   // ── bootstrap persistence ────────────────────────────────────────────────
   let meta = read(store, KEYS.meta, null)
@@ -251,7 +265,7 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
       }
       out.push(inc)
     }
-    return out.sort((a, b) => b.startedAt - a.startedAt)
+    return out.sort(compareIncidents)
   }
 
   /** Sample a user action into the activity feed. */
@@ -396,7 +410,7 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
         .filter((i) => !query.status || i.status === query.status)
         .filter((i) => !query.severity || i.severity === query.severity)
         .filter((i) => !query.serviceId || i.serviceId === query.serviceId)
-        .sort((a, b) => b.startedAt - a.startedAt)
+        .sort(compareIncidents)
     },
 
     getIncident(id) {

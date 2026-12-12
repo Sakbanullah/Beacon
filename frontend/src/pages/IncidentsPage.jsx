@@ -31,7 +31,7 @@ export function IncidentsPage() {
   const [serviceId, setServiceId] = useState(params.get('serviceId') ?? '')
   const [search, setSearch] = useState('')
   const searchDebounced = useDebounce(search, 150)
-  const [selectedId, setSelectedId] = useState(null)
+  const [selectedId, setSelectedId] = useState(() => params.get('incidentId'))
 
   const services = useServices()
   const incidents = useIncidents({ status: status || undefined, severity: severity || undefined, serviceId: serviceId || undefined })
@@ -43,8 +43,24 @@ export function IncidentsPage() {
     return list.filter((i) => `${i.title} ${i.serviceName} ${i.summary}`.toLowerCase().includes(q))
   }, [incidents.data, searchDebounced])
 
-  const selected = visible.find((i) => i.id === selectedId) ?? null
+  // Read from the loaded list, not the filtered rows: a deep link must open
+  // even when the current filters would hide that incident.
+  const selected = (incidents.data ?? []).find((i) => i.id === selectedId) ?? null
   const [now] = useState(() => Date.now())
+
+  const openIncident = (id) => {
+    setSelectedId(id)
+    const next = new URLSearchParams(params)
+    next.set('incidentId', id)
+    setParams(next, { replace: true })
+  }
+
+  const closeIncident = () => {
+    setSelectedId(null)
+    const next = new URLSearchParams(params)
+    next.delete('incidentId')
+    setParams(next, { replace: true })
+  }
 
   const changeService = (value) => {
     setServiceId(value)
@@ -117,7 +133,7 @@ export function IncidentsPage() {
                       <p className="mt-1 truncate">
                         <button
                           type="button"
-                          onClick={() => setSelectedId(incident.id)}
+                          onClick={() => openIncident(incident.id)}
                           className="max-w-full truncate text-left text-[13px] font-medium text-fg hover:text-accent hover:underline"
                         >
                           {incident.title}
@@ -133,7 +149,7 @@ export function IncidentsPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => setSelectedId(incident.id)}
+                      onClick={() => openIncident(incident.id)}
                       title="Open details"
                       aria-label={`Open ${incident.title}`}
                     >
@@ -150,7 +166,7 @@ export function IncidentsPage() {
       {selected && (
         <IncidentDetailDialog
           incident={selected}
-          onClose={() => setSelectedId(null)}
+          onClose={closeIncident}
           onChanged={() => incidents.reload()}
         />
       )}
