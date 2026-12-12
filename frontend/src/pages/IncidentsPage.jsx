@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CheckCheck, ChevronRight, Eye, ShieldCheck } from 'lucide-react'
+import { ChevronRight, ShieldCheck } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
 import { Button } from '../components/ui/Button.jsx'
@@ -107,34 +107,38 @@ export function IncidentsPage() {
                 <li key={incident.id}>
                   <div className="group flex items-start gap-3 px-3 py-3 transition-colors hover:bg-surface-2/50">
                     <span className={`mt-1.5 size-2 shrink-0 rounded-full ${incident.severity === 'critical' ? 'bg-crit' : incident.severity === 'major' ? 'bg-warn' : 'bg-info'} ${open ? 'animate-live' : ''}`} aria-hidden />
-                    <button type="button" onClick={() => setSelectedId(incident.id)} className="min-w-0 flex-1 text-left">
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <SeverityBadge severity={incident.severity} />
                         <IncidentStatusBadge status={incident.status} />
                         <EnvBadge environment={incident.environment} />
                         <span className="ml-auto tnum text-2xs text-faint">{open ? 'Ongoing' : formatDuration(duration)}</span>
                       </div>
-                      <p className="mt-1 truncate text-[13px] font-medium text-fg group-hover:text-accent">{incident.title}</p>
+                      <p className="mt-1 truncate">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(incident.id)}
+                          className="max-w-full truncate text-left text-[13px] font-medium text-fg hover:text-accent hover:underline"
+                        >
+                          {incident.title}
+                        </button>
+                      </p>
                       <p className="truncate text-xs text-muted">
-                        <Link to={`/services/${incident.serviceId}`} onClick={(e) => e.stopPropagation()} className="hover:underline">{incident.serviceName}</Link>
+                        <Link to={`/services/${incident.serviceId}`} className="hover:underline">{incident.serviceName}</Link>
                         {' · started '}
                         {formatTimestamp(incident.startedAt, settings, now)}
                         {open && ` · ${formatDuration(now - incident.startedAt)} open`}
                       </p>
-                    </button>
-                    <div className="flex shrink-0 items-center gap-1">
-                      {incident.status === 'active' && (
-                        <Button size="sm" variant="ghost" onClick={() => setSelectedId(incident.id)} title="Acknowledge" aria-label={`Acknowledge ${incident.title}`}>
-                          <Eye />
-                        </Button>
-                      )}
-                      {open && (
-                        <Button size="sm" variant="ghost" onClick={() => setSelectedId(incident.id)} title="Resolve" aria-label={`Resolve ${incident.title}`}>
-                          <CheckCheck />
-                        </Button>
-                      )}
-                      <ChevronRight aria-hidden className="size-4 text-line-strong" />
                     </div>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setSelectedId(incident.id)}
+                      title="Open details"
+                      aria-label={`Open ${incident.title}`}
+                    >
+                      <ChevronRight />
+                    </Button>
                   </div>
                 </li>
               )
