@@ -193,9 +193,15 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     }
   }
 
+  /**
+   * Incidents for one service. A paused service raises nothing: monitoring is
+   * off, so its live incident is withdrawn from every surface. The live
+   * incident closes itself when its planned window ends, unless the user
+   * resolved it first — service status and incident status must agree.
+   */
   function incidentsFor(service, data) {
     const out = [...data.incidents]
-    if (data.live) {
+    if (service.statusOverride !== 'paused' && data.live) {
       const o = saved.overrides[service.id]?.incident
       const inc = { ...data.live.incident }
       if (o?.acknowledgedAt && inc.status === 'active') {
@@ -214,6 +220,14 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
           ...inc.timeline,
           { at: Math.min(data.live.end ?? o.resolvedAt, o.resolvedAt), type: 'recovered', message: 'Checks recovered to nominal response times' },
           { at: o.resolvedAt, type: 'resolved', message: 'Incident marked resolved from Beacon' },
+        ]
+      } else if (data.live.end !== null && clock() >= data.live.end) {
+        inc.status = 'resolved'
+        inc.resolvedAt = data.live.end
+        inc.timeline = [
+          ...inc.timeline,
+          { at: data.live.end, type: 'recovered', message: 'Checks recovered to nominal response times' },
+          { at: data.live.end, type: 'resolved', message: 'Incident closed automatically after recovery' },
         ]
       }
       out.push(inc)
@@ -400,7 +414,9 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
             ...saved.overrides[service.id]?.incident,
             acknowledgedAt: inc.acknowledgedAt ?? clock(),
             resolvedAt: clock(),
-            status: inc.severity === 'critical' ? 'operational' : 'degraded',
+            // A manual resolve means the service is healthy again; a resolved
+            // incident must never leave the service reporting Degraded.
+            status: 'operational',
           }
         } else if (service.isCustom) {
           throw new Error('Incident not found.')
@@ -536,6 +552,8 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
       const events = activity.map((a) => ({ ...a }))
       for (const service of definitions()) {
         if (saved.overrides[service.id]?.deleted) continue
+        // Paused services are not monitored, so they contribute no events.
+        if (service.statusOverride === 'paused') continue
         const data = dataset(service)
         const incs = incidentsFor(service, data)
         for (const inc of incs) {
