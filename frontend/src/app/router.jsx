@@ -1,0 +1,46 @@
+import { createBrowserRouter, Navigate, useRouteError } from 'react-router-dom'
+import { AppLayout } from '../layouts/AppLayout.jsx'
+import { OverviewPage } from '../pages/OverviewPage.jsx'
+import { ServicesPage } from '../pages/ServicesPage.jsx'
+import { ServiceDetailPage } from '../pages/ServiceDetailPage.jsx'
+import { IncidentsPage } from '../pages/IncidentsPage.jsx'
+import { HistoryPage } from '../pages/HistoryPage.jsx'
+import { EnvironmentsPage } from '../pages/EnvironmentsPage.jsx'
+import { SettingsPage } from '../pages/SettingsPage.jsx'
+import { NotFoundPage } from '../pages/NotFoundPage.jsx'
+import { ErrorState } from '../components/ui/States.jsx'
+import { Button } from '../components/ui/Button.jsx'
+
+function RouteError() {
+  const error = useRouteError()
+  return (
+    <div className="flex min-h-dvh items-center justify-center bg-bg p-6">
+      <div className="w-full max-w-md rounded-lg border border-line bg-surface p-6">
+        <ErrorState title="This page failed to load" error={error} />
+        <div className="mt-4 flex justify-center">
+          <Button onClick={() => window.location.reload()}>Reload page</Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export const router = createBrowserRouter([
+  {
+    path: '/',
+    element: <AppLayout />,
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <OverviewPage /> },
+      { path: 'services', element: <ServicesPage /> },
+      { path: 'services/new', element: <ServicesPage createOnLoad /> },
+      { path: 'services/:id', element: <ServiceDetailPage /> },
+      { path: 'incidents', element: <IncidentsPage /> },
+      { path: 'history', element: <HistoryPage /> },
+      { path: 'environments', element: <EnvironmentsPage /> },
+      { path: 'settings', element: <SettingsPage /> },
+      { path: '*', element: <NotFoundPage /> },
+      { path: 'dashboard', element: <Navigate to="/" replace /> },
+    ],
+  },
+])
