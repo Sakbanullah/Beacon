@@ -46,19 +46,3 @@ export function smoothNoise(seedKey, x) {
   return a + (b - a) * t
 }
 
-/** Mean-reverting random walk in [0,1], parameterised by step count. */
-export function walk(seedKey, start, steps, volatility = 0.12) {
-  const next = rng(seedKey)
-  const out = [start]
-  let v = start
-  for (let i = 1; i < steps; i++) {
-    v = v + (0.5 - v) * 0.08 + (next() - 0.5) * volatility
-    v = Math.min(1, Math.max(0, v))
-    out.push(v)
-  }
-  return out
-}
-
-export function pick(seedKey, list) {
-  return list[Math.floor(noise(seedKey) * list.length)]
-}

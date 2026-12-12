@@ -1,7 +1,6 @@
 /**
  * Services domain hooks — the only way pages/components read service data.
  */
-import { useMemo } from 'react'
 import { useAsync } from '../../hooks/useAsync.js'
 import { serviceService } from '../../services/serviceService.js'
 
@@ -30,7 +29,3 @@ export const serviceMutations = {
   resume: (id) => serviceService.resumeService(id),
 }
 
-/** Client-side helper for lookups that must stay reactive to a services list. */
-export function useServiceIndex(services) {
-  return useMemo(() => new Map((services ?? []).map((s) => [s.id, s])), [services])
-}

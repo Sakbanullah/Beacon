@@ -65,11 +65,3 @@ export function formatTimestamp(ts, settings, now = Date.now()) {
   return formatDate(ts, { hour12: settings?.timeFormat === '12h', withSeconds: false })
 }
 
-export function formatClock(ts, settings) {
-  return formatTime(ts, { hour12: settings?.timeFormat === '12h' })
-}
-
-export function truncate(str, max) {
-  if (!str) return ''
-  return str.length > max ? `${str.slice(0, max - 1)}…` : str
-}
