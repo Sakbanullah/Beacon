@@ -45,5 +45,10 @@ export const mockAdapter = {
   getMetrics: (query) => ws().metrics(query),
   getEnvironments: () => ws().environments(),
   getEvents: (limit) => ws().getEvents(limit),
-  resetDemo: () => ws().resetDemo(),
+  // Demo reset must drop the in-memory workspace too; otherwise the singleton
+  // keeps serving the pre-reset data until the page is reloaded.
+  resetDemo: () => {
+    ws().resetDemo()
+    workspace = null
+  },
 }

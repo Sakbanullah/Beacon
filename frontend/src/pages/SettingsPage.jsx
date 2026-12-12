@@ -8,9 +8,8 @@ import { SegmentedControl, Switch } from '../components/ui/Form.jsx'
 import { FilterSelect } from '../components/ui/Controls.jsx'
 import { ConfirmDialog } from '../components/ui/Dialog.jsx'
 import { useToasts } from '../hooks/useToasts.js'
-import { useSettings } from '../features/settings/api.js'
+import { useSettings, settingsMutations } from '../features/settings/api.js'
 import { DEFAULT_SETTINGS, isDefault } from '../lib/settings.js'
-import { resetAllLocalState } from '../services/api.js'
 
 export function SettingsPage() {
   const { settings, update, reset } = useSettings()
@@ -27,7 +26,7 @@ export function SettingsPage() {
   const resetAll = async () => {
     setBusy(true)
     try {
-      resetAllLocalState()
+      await settingsMutations.resetDemo()
       await reset()
       toasts.success('Demo data reset', 'Services, incidents and settings were restored to their seed state.')
       setResetOpen(false)

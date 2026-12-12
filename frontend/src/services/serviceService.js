@@ -77,6 +77,15 @@ export const serviceService = {
     await latency()
     return clone(await requireService(await adapter.resumeService(id)))
   },
+
+  /**
+   * Demo-only reset: discard every persisted mutation and the cached
+   * workspace so the next read starts from the seed again.
+   * @returns {Promise<void>}
+   */
+  async resetDemo() {
+    await adapter.resetDemo()
+  },
 }
 
 function normalizeMutation(result) {
