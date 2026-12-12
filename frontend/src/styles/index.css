@@ -1,0 +1,205 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --surface-2: #f1f3f6;
+    --surface-3: #e7eaef;
+    --line: #dfe3e9;
+    --line-strong: #c5cbd4;
+    --fg: #0f1520;
+    --muted: #4a5466;
+    --faint: #7b8598;
+    --accent: #0b7285;
+    --accent-fg: #ffffff;
+    --ok: #1a7f37;
+    --warn: #b45309;
+    --crit: #c4242e;
+    --info: #1d5fd1;
+    --idle: #646c7a;
+
+    --bg-rgb: 246 247 249;
+    --surface-rgb: 255 255 255;
+    --surface-2-rgb: 241 243 246;
+    --surface-3-rgb: 231 234 239;
+    --line-rgb: 223 227 233;
+    --line-strong-rgb: 197 203 212;
+    --fg-rgb: 15 21 32;
+    --muted-rgb: 74 84 102;
+    --faint-rgb: 123 133 152;
+    --accent-rgb: 11 114 133;
+    --accent-fg-rgb: 255 255 255;
+    --ok-rgb: 26 127 55;
+    --warn-rgb: 180 83 9;
+    --crit-rgb: 196 36 46;
+    --info-rgb: 29 95 209;
+    --idle-rgb: 100 108 122;
+
+    --grid-line: #e9ecf1;
+    --tooltip-bg: #ffffff;
+  }
+
+  .dark {
+    --bg: #0b0e13;
+    --surface: #11151c;
+    --surface-2: #171c25;
+    --surface-3: #1f2530;
+    --line: #232a35;
+    --line-strong: #333c4a;
+    --fg: #e6eaf0;
+    --muted: #98a2b3;
+    --faint: #697384;
+    --accent: #22d3ee;
+    --accent-fg: #06202a;
+    --ok: #3fb950;
+    --warn: #e3a008;
+    --crit: #f85149;
+    --info: #6ea8fe;
+    --idle: #8b95a5;
+
+    --bg-rgb: 11 14 19;
+    --surface-rgb: 17 21 28;
+    --surface-2-rgb: 23 28 37;
+    --surface-3-rgb: 31 37 48;
+    --line-rgb: 35 42 53;
+    --line-strong-rgb: 51 60 74;
+    --fg-rgb: 230 234 240;
+    --muted-rgb: 152 162 179;
+    --faint-rgb: 105 115 132;
+    --accent-rgb: 34 211 238;
+    --accent-fg-rgb: 6 32 42;
+    --ok-rgb: 63 185 80;
+    --warn-rgb: 227 160 8;
+    --crit-rgb: 248 81 73;
+    --info-rgb: 110 168 254;
+    --idle-rgb: 139 149 165;
+
+    --grid-line: #1b212b;
+    --tooltip-bg: #1a202a;
+  }
+
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-bg text-fg font-sans antialiased text-sm;
+    font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+}
+
+@layer components {
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card {
+    @apply rounded-lg border border-line bg-surface;
+  }
+
+  .surface-header {
+    @apply border-b border-line px-4 py-2.5 flex items-center justify-between gap-3;
+  }
+
+  .table-base {
+    @apply w-full text-left text-[13px];
+  }
+  .table-base thead th {
+    @apply sticky top-0 z-[1] bg-surface-2/95 backdrop-blur px-3 py-2 text-2xs font-semibold uppercase tracking-wider text-muted border-b border-line whitespace-nowrap;
+  }
+  .table-base tbody td {
+    @apply px-3 py-2.5 border-b border-line/70 align-middle;
+  }
+  .table-base tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .table-base tbody tr {
+    @apply transition-colors;
+  }
+  .table-base tbody tr:hover {
+    @apply bg-surface-2/60;
+  }
+  .table-base tbody tr[data-clickable='true'] {
+    @apply cursor-pointer;
+  }
+  .table-base[data-density='compact'] tbody td {
+    @apply py-1.5;
+  }
+
+  .input-base {
+    @apply h-8 w-full rounded border border-line bg-surface px-2.5 text-[13px] text-fg placeholder:text-faint transition-colors;
+  }
+  .input-base:hover {
+    @apply border-line-strong;
+  }
+  .input-base:focus {
+    @apply border-accent outline-none ring-2 ring-accent/25;
+  }
+  .input-base[aria-invalid='true'] {
+    @apply border-crit ring-2 ring-crit/20;
+  }
+
+  .kbd {
+    @apply inline-flex h-4 min-w-4 items-center justify-center rounded border border-line bg-surface-2 px-1 font-mono text-[10px] text-faint;
+  }
+
+  .live-dot {
+    @apply inline-block size-1.5 rounded-full bg-current animate-live;
+  }
+}
+
+@layer utilities {
+  .skeleton {
+    @apply relative overflow-hidden rounded bg-surface-3;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/5 to-transparent;
+    animation: shimmer 1.6s infinite;
+  }
+}
+
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.recharts-cartesian-axis-tick text {
+  font-size: 10.5px;
+  fill: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.recharts-cartesian-grid line {
+  stroke: var(--grid-line);
+}
+.recharts-default-tooltip {
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 8px !important;
+  background: var(--tooltip-bg) !important;
+  box-shadow: 0 8px 24px -6px rgb(0 0 0 / 0.35) !important;
+  font-size: 12px;
+}
+.recharts-tooltip-cursor {
+  fill: color-mix(in srgb, var(--accent) 8%, transparent);
+}
