@@ -32,8 +32,10 @@ export function EnvironmentsPage() {
         title="Environments"
         description="Services grouped by deployment environment, with rolled-up health."
         actions={
-          <Link to="/services" className="inline-flex h-8 items-center gap-1 rounded border border-line-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-2">
-            Manage services <ArrowUpRight className="size-3.5" />
+          <Link to="/services">
+            <Button>
+              Manage services <ArrowUpRight />
+            </Button>
           </Link>
         }
       />
@@ -45,7 +47,7 @@ export function EnvironmentsPage() {
       ) : query.error ? (
         <ErrorState title="Could not load environments" error={query.error} onRetry={query.reload} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid items-start gap-4 lg:grid-cols-3">
           {query.data.map((env) => {
             const monitored = env.services.filter((s) => s.status !== 'paused')
             return (
@@ -85,7 +87,11 @@ export function EnvironmentsPage() {
                               {MONITORING_METHOD_LABEL[service.method]} · checked {formatTimestamp(service.lastCheckedAt, settings, now)}
                             </p>
                           </div>
-                          {settings.showSparklines && <Sparkline values={service.sparkline} className="hidden w-16 sm:block" height={16} tone={service.status === 'down' ? TONE.crit : service.status === 'degraded' ? TONE.warn : TONE.accent} />}
+                          {settings.showSparklines && (
+                            <span className="hidden w-16 shrink-0 sm:block">
+                              <Sparkline values={service.sparkline} height={16} tone={service.status === 'down' ? TONE.crit : service.status === 'degraded' ? TONE.warn : TONE.accent} />
+                            </span>
+                          )}
                           <div className="w-16 text-right">
                             <p className="tnum text-xs text-fg">{formatPercent(service.uptime30d)}</p>
                             <p className="tnum text-2xs text-faint">{formatMs(service.avgResponseTimeMs)}</p>
