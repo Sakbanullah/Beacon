@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import { Sidebar } from './Sidebar.jsx'
@@ -12,7 +12,14 @@ export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const incidents = useIncidents()
   const { settings } = useSettings()
-  const [now] = useState(() => Date.now())
+  const [now, setNow] = useState(() => Date.now())
+
+  // The header clock must not freeze at session start.
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(id)
+  }, [])
+
   const active = (incidents.data ?? []).filter((i) => i.status !== 'resolved').length
   const worst = (incidents.data ?? []).find((i) => i.status !== 'resolved')?.severity
 

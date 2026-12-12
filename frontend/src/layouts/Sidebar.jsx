@@ -66,6 +66,16 @@ export function Sidebar({ activeIncidents = 0, mobileOpen, onCloseMobile }) {
     return () => query.removeEventListener('change', onChange)
   }, [])
 
+  // The mobile drawer must be dismissible from the keyboard.
+  useEffect(() => {
+    if (!mobileOpen) return undefined
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onCloseMobile()
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [mobileOpen, onCloseMobile])
+
   const collapsed = settings.sidebarCollapsed || !wide
 
   const body = (rail) => (
