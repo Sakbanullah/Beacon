@@ -32,7 +32,8 @@ export function MetricCard({ label, value, detail, tone = 'default', trend, foot
       className={cn(
         'card group flex flex-col justify-between gap-2 px-3.5 transition-colors',
         primary ? 'min-h-[104px] py-3.5' : 'min-h-[88px] py-3',
-        TINT[tone],
+        // The KPI band stays flat; tinted fills are for detail-page metrics.
+        !primary && TINT[tone],
         to && 'hover:border-line-strong hover:bg-surface-2/40',
         className,
       )}

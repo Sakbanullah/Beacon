@@ -1,215 +1,218 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Plus, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { MetricCard } from '../components/ui/MetricCard.jsx'
 import { SegmentedControl } from '../components/ui/Form.jsx'
-import { EnvBadge, IncidentStatusBadge, SeverityBadge } from '../components/ui/Badge.jsx'
-import { ErrorState, Skeleton, TableSkeleton } from '../components/ui/States.jsx'
+import { IncidentStatusBadge, SeverityBadge } from '../components/ui/Badge.jsx'
+import { ErrorState, Skeleton } from '../components/ui/States.jsx'
 import { ResponseTimeChart } from '../components/charts/ResponseTimeChart.jsx'
 import { UptimeChart } from '../components/charts/UptimeChart.jsx'
-import { HealthBanner } from '../features/dashboard/HealthBanner.jsx'
-import { EventsFeed } from '../features/dashboard/EventsFeed.jsx'
-import { ServiceStatusGrid } from '../features/dashboard/ServiceStatusGrid.jsx'
-import { useDashboardMetrics, useEvents } from '../features/dashboard/api.js'
+import { ServicesAttention } from '../features/dashboard/ServicesAttention.jsx'
+import { useDashboardMetrics } from '../features/dashboard/api.js'
 import { useSettings } from '../features/settings/api.js'
-import { formatDuration, formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
-import { RANGE_LABEL } from '../lib/constants.js'
+import { formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
+import { ENVIRONMENT_LABEL, RANGES, RANGE_LABEL } from '../lib/constants.js'
 
-const HOURS = { '24h': 24, '7d': 168, '30d': 720 }
+const RANGE_OPTIONS = [
+  { value: '24h', label: '24h' },
+  { value: '7d', label: '7d' },
+  { value: '30d', label: '30d' },
+]
+
+function KpiBand({ metrics }) {
+  const { operational, monitored, degraded, down, unknown, paused, activeIncidents } = metrics
+  return (
+    <section aria-label="Key metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <MetricCard
+        variant="primary"
+        label="Operational"
+        value={`${operational}/${monitored}`}
+        tone="ok"
+        detail={
+          unknown > 0
+            ? `${unknown} awaiting first check`
+            : paused > 0
+              ? `${paused} paused, not counted`
+              : 'All monitored services healthy'
+        }
+        to="/services"
+      />
+      <MetricCard
+        variant="primary"
+        label="Degraded"
+        value={degraded}
+        tone={degraded > 0 ? 'warn' : 'default'}
+        detail={degraded > 0 ? 'Slow or partially failing' : 'None degraded'}
+        to="/services?status=degraded"
+      />
+      <MetricCard
+        variant="primary"
+        label="Down"
+        value={down}
+        tone={down > 0 ? 'crit' : 'default'}
+        detail={down > 0 ? 'Failing checks' : 'None failing'}
+        to="/services?status=down"
+      />
+      <MetricCard
+        variant="primary"
+        label="Active incidents"
+        value={activeIncidents}
+        tone={activeIncidents > 0 ? 'crit' : 'default'}
+        detail={activeIncidents > 0 ? 'Unresolved' : 'None open'}
+        to="/incidents?status=active"
+      />
+    </section>
+  )
+}
+
+function ActiveIncidents({ incidents, settings, now }) {
+  if (!incidents.length) return null
+  return (
+    <Panel
+      title={incidents.length === 1 ? 'Active incident' : 'Active incidents'}
+      description={`${incidents.length} unresolved`}
+      actions={
+        <Link to="/incidents?status=active" className="text-xs text-muted hover:text-fg">
+          All incidents
+        </Link>
+      }
+    >
+      <ul className="divide-y divide-line">
+        {incidents.slice(0, 3).map((incident) => (
+          <li key={incident.id}>
+            <Link
+              to={`/incidents?incidentId=${incident.id}`}
+              className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-2/50"
+            >
+              <SeverityBadge severity={incident.severity} className="mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-medium text-fg">{incident.title}</p>
+                <p className="truncate text-2xs text-faint">
+                  {incident.serviceName} · {ENVIRONMENT_LABEL[incident.environment] ?? incident.environment} · started{' '}
+                  {formatTimestamp(incident.startedAt, settings, now)}
+                </p>
+              </div>
+              <IncidentStatusBadge status={incident.status} className="shrink-0" />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
+function OverviewSkeleton() {
+  return (
+    <div className="space-y-5" aria-busy="true" aria-label="Loading overview">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="card flex min-h-[104px] flex-col justify-between gap-3 p-3.5">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-6 w-14" />
+            <Skeleton className="h-2.5 w-24" />
+          </div>
+        ))}
+      </div>
+      <div className="card h-40 p-4">
+        <Skeleton className="h-3 w-32" />
+        <Skeleton className="mt-4 h-24 w-full" />
+      </div>
+      <div className="grid gap-4 xl:grid-cols-3">
+        <div className="card h-72 p-4 xl:col-span-2">
+          <Skeleton className="h-3 w-32" />
+          <Skeleton className="mt-4 h-52 w-full" />
+        </div>
+        <div className="card h-72 p-4">
+          <Skeleton className="h-3 w-24" />
+          <Skeleton className="mt-4 h-52 w-full" />
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export function OverviewPage() {
-  const { settings } = useSettings()
+  const { settings, update } = useSettings()
   const [range, setRange] = useState(settings.dashboardRange)
-  const hours = HOURS[range] ?? 24
-  const metrics = useDashboardMetrics(hours)
-  const events = useEvents(8)
   const [now] = useState(() => Date.now())
+  const hours = RANGES[range] ?? 24
+  const metrics = useDashboardMetrics(hours)
   const m = metrics.data
 
-  const refresh = () => {
-    metrics.reload()
-    events.reload()
+  const refresh = () => metrics.reload()
+  const changeRange = (value) => {
+    setRange(value)
+    update({ dashboardRange: value })
   }
 
+  const active = (m?.recentIncidents ?? []).filter((i) => i.status !== 'resolved')
+  const attention = (m?.services ?? []).filter((s) => s.status === 'down' || s.status === 'degraded')
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <PageHeader
-        breadcrumbs={[{ label: 'Beacon', to: '/' }, { label: 'Overview' }]}
         title="Overview"
-        description={m ? `System health across ${m.total} services · ${RANGE_LABEL[range]?.toLowerCase() ?? 'last 24 hours'}` : 'System health across all monitored services'}
+        description="Live health across every monitored service."
         actions={
           <>
-            <Button variant="ghost" onClick={refresh} title="Refresh data" aria-label="Refresh system data">
+            <SegmentedControl label="Time range" value={range} onChange={changeRange} options={RANGE_OPTIONS} size="sm" />
+            <Button variant="ghost" size="sm" onClick={refresh} loading={metrics.loading} aria-label="Refresh system data">
               <RefreshCw />
+              <span className="hidden sm:inline">Refresh</span>
             </Button>
-            <SegmentedControl
-              label="Time range"
-              value={range}
-              onChange={setRange}
-              options={[
-                { value: '24h', label: '24h' },
-                { value: '7d', label: '7d' },
-                { value: '30d', label: '30d' },
-              ]}
-              size="sm"
-            />
-            <Link to="/services/new">
-              <Button variant="primary">
-                <Plus /> Add service
-              </Button>
-            </Link>
           </>
         }
       />
 
-      {metrics.loading && !m ? (
-        <OverViewSkeleton />
-      ) : metrics.error ? (
-        <ErrorState title="Could not load dashboard metrics" error={metrics.error} onRetry={metrics.reload} />
+      {metrics.error ? (
+        <Panel>
+          <ErrorState title="Could not load the dashboard" error={metrics.error} onRetry={refresh} />
+        </Panel>
+      ) : !m ? (
+        <OverviewSkeleton />
       ) : (
         <>
-          <HealthBanner metrics={m} />
-
-          <section aria-label="Needs attention" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <MetricCard
-              variant="primary"
-              label="Down"
-              value={m.down}
-              tone={m.down ? 'crit' : 'ok'}
-              detail={m.down ? 'Failing checks' : 'None failing'}
-              to="/services?status=down"
-            />
-            <MetricCard
-              variant="primary"
-              label="Degraded"
-              value={m.degraded}
-              tone={m.degraded ? 'warn' : 'ok'}
-              detail={m.degraded ? 'Slow or partial' : 'None degraded'}
-              to="/services?status=degraded"
-            />
-            <MetricCard
-              variant="primary"
-              label="Active incidents"
-              value={m.activeIncidents}
-              tone={m.activeIncidents ? 'crit' : 'ok'}
-              detail={m.activeIncidents ? 'Unresolved' : 'None open'}
-              to="/incidents"
-            />
-            <MetricCard
-              variant="primary"
-              label="Operational"
-              value={`${m.operational}/${m.total - m.paused}`}
-              tone="ok"
-              detail={`${m.total} services · ${m.paused} paused`}
-              to="/services?status=operational"
-            />
-          </section>
-
-          <section aria-label="Measured coverage" className="card grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
-            <Stat label="Total services" value={m.total} detail={`${m.paused} paused`} to="/services" />
-            <Stat label="Uptime · 30 days" value={formatPercent(m.uptime)} detail="Mean across services" />
-            <Stat label="Response · 30 days" value={formatMs(m.avgResponseTimeMs)} detail="Mean latency" />
-            <Stat label="Checks · last 24h" value={m.checksLast24h.toLocaleString()} detail="Probes executed" />
-          </section>
+          <KpiBand metrics={m} />
+          <ActiveIncidents incidents={active} settings={settings} now={now} />
 
           <div className="grid gap-4 xl:grid-cols-3">
             <Panel
               className="xl:col-span-2"
               title="Response time"
-              description="Average and p95 latency across all monitored services"
-              actions={<span className="text-2xs text-faint">{RANGE_LABEL[range]}</span>}
+              description={`Average ${formatMs(m.avgResponseTimeMs)} · ${RANGE_LABEL[range] ?? 'Last 24 hours'}`}
             >
-              <div className="px-2 py-3">
-                <ResponseTimeChart data={m.responseSeries} range={range} height={250} />
+              <div className="px-2 pb-3 pt-4">
+                <ResponseTimeChart data={m.responseSeries} range={range} height={232} />
               </div>
             </Panel>
-            <Panel title="Uptime history" description="Daily availability, last 30 days">
-              <div className="px-2 py-3">
-                <UptimeChart data={m.uptimeSeries} height={250} />
-              </div>
-            </Panel>
-          </div>
-
-          <div className="grid gap-4 xl:grid-cols-3">
             <Panel
-              className="xl:col-span-2"
-              title="Service status"
-              description={`${m.down} down · ${m.degraded} degraded · ${m.operational} operational`}
-              actions={<Link to="/services" className="text-xs text-accent hover:underline">All services</Link>}
-              bodyClassName=""
+              title="Uptime"
+              description={`${formatPercent(m.uptime)} across monitored checks`}
             >
-              <ServiceStatusGrid services={m.services} settings={settings} />
+              <div className="px-2 pb-3 pt-4">
+                <UptimeChart data={m.uptimeSeries} height={232} />
+              </div>
             </Panel>
-
-            <div className="space-y-4">
-              <Panel title="Recent incidents" bodyClassName="" actions={<Link to="/incidents" className="text-xs text-accent hover:underline">All</Link>}>
-                {m.recentIncidents.length ? (
-                  <ul className="divide-y divide-line">
-                    {m.recentIncidents.slice(0, 4).map((incident) => (
-                      <li key={incident.id} className="px-3 py-2.5">
-                        <div className="flex items-center gap-1.5">
-                          <SeverityBadge severity={incident.severity} />
-                          <IncidentStatusBadge status={incident.status} />
-                          <span className="tnum ml-auto text-2xs text-faint">
-                            {formatTimestamp(incident.startedAt, settings, now)}
-                          </span>
-                        </div>
-                        <p className="mt-1 truncate text-xs font-medium text-fg">{incident.title}</p>
-                        <p className="truncate text-2xs text-faint">
-                          {incident.serviceName} · <EnvBadge environment={incident.environment} className="ml-0.5" />{' '}
-                          {incident.resolvedAt ? formatDuration(incident.resolvedAt - incident.startedAt) : 'ongoing'}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="px-3 py-8 text-center text-xs text-faint">No incidents recorded.</p>
-                )}
-              </Panel>
-
-              <Panel title="Recent events" description="Last 24 hours" bodyClassName="">
-                {events.loading && !events.data ? <TableSkeleton rows={5} cols={2} /> : events.error ? <ErrorState error={events.error} onRetry={events.reload} /> : <EventsFeed events={events.data ?? []} settings={settings} />}
-              </Panel>
-            </div>
           </div>
+
+          {attention.length > 0 && (
+            <Panel
+              title="Services requiring attention"
+              description={`${attention.length} ${attention.length === 1 ? 'service is' : 'services are'} degraded or down`}
+              actions={
+                <Link to="/services" className="text-xs text-muted hover:text-fg">
+                  All services
+                </Link>
+              }
+            >
+              <ServicesAttention services={attention} settings={settings} />
+            </Panel>
+          )}
         </>
       )}
-    </div>
-  )
-}
-
-function Stat({ label, value, detail, to }) {
-  const body = (
-    <>
-      <p className="text-2xs font-medium uppercase tracking-wider text-faint">{label}</p>
-      <p className="stat mt-1.5 text-xl font-semibold">{value}</p>
-      <p className="mt-0.5 text-xs text-muted">{detail}</p>
-    </>
-  )
-  return to ? (
-    <Link to={to} className="block px-3.5 py-3 transition-colors hover:bg-surface-2/50">
-      {body}
-    </Link>
-  ) : (
-    <div className="px-3.5 py-3">{body}</div>
-  )
-}
-
-function OverViewSkeleton() {
-  return (
-    <div className="space-y-4" aria-busy="true">
-      <Skeleton className="h-14 rounded-lg" />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[104px] rounded-lg" />)}
-      </div>
-      <Skeleton className="h-[76px] rounded-lg" />
-      <div className="grid gap-4 xl:grid-cols-3">
-        <Skeleton className="h-72 rounded-lg xl:col-span-2" />
-        <Skeleton className="h-72 rounded-lg" />
-      </div>
     </div>
   )
 }
