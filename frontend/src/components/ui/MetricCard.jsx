@@ -11,28 +11,39 @@ const TONE = {
   idle: 'text-idle',
 }
 
+const TINT = {
+  ok: 'tint-ok',
+  warn: 'tint-warn',
+  crit: 'tint-crit',
+  idle: 'tint-idle',
+}
+
 /**
  * KPI tile: label, primary value, secondary detail, optional trend and an
  * optional sparkline ("chart" slot). Renders a link when `to` is provided.
+ * `variant="primary"` gives the figure more weight for the top metric band.
  */
-export function MetricCard({ label, value, detail, tone = 'default', trend, footer, to, className, children }) {
+export function MetricCard({ label, value, detail, tone = 'default', trend, footer, to, variant = 'default', className, children }) {
   const Wrapper = to ? Link : 'div'
+  const primary = variant === 'primary'
   return (
     <Wrapper
       {...(to ? { to } : {})}
       className={cn(
-        'card group flex min-h-[88px] flex-col justify-between gap-2 px-3.5 py-3 transition-colors',
+        'card group flex flex-col justify-between gap-2 px-3.5 transition-colors',
+        primary ? 'min-h-[104px] py-3.5' : 'min-h-[88px] py-3',
+        TINT[tone],
         to && 'hover:border-line-strong hover:bg-surface-2/40',
         className,
       )}
     >
       <div className="flex items-start justify-between gap-2">
-        <p className="text-2xs font-medium uppercase tracking-wider text-faint">{label}</p>
+        <p className="text-2xs font-medium uppercase tracking-wider text-muted">{label}</p>
         {trend && <Trend value={trend.value} label={trend.label} good={trend.good} />}
       </div>
-      <div>
-        <p className={cn('tnum text-xl font-semibold leading-none tracking-tight', TONE[tone])}>{value}</p>
-        {detail && <p className="mt-1 text-xs text-muted">{detail}</p>}
+      <div className="min-w-0">
+        <p className={cn('stat font-semibold', primary ? 'text-[26px]' : 'text-xl', TONE[tone])}>{value}</p>
+        {detail && <p className="mt-1.5 text-xs leading-snug text-muted">{detail}</p>}
       </div>
       {footer}
       {children}

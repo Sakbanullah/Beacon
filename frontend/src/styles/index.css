@@ -166,6 +166,41 @@
   .live-dot {
     @apply inline-block size-1.5 rounded-full bg-current animate-live;
   }
+
+  /* KPI status tint: one status hue mixed into the card surface at a low
+     ratio. Tune the ratio once here instead of per component. */
+  .tint-ok {
+    @apply border-ok/25;
+    background-color: color-mix(in srgb, var(--ok) 7%, var(--surface));
+  }
+  .tint-warn {
+    @apply border-warn/25;
+    background-color: color-mix(in srgb, var(--warn) 7%, var(--surface));
+  }
+  .tint-crit {
+    @apply border-crit/25;
+    background-color: color-mix(in srgb, var(--crit) 7%, var(--surface));
+  }
+  .tint-idle {
+    @apply border-line;
+    background-color: color-mix(in srgb, var(--idle) 6%, var(--surface));
+  }
+
+  /* Large numeric readout: tabular figures, tightened tracking. */
+  .stat {
+    @apply tnum leading-none tracking-tight;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @layer utilities {

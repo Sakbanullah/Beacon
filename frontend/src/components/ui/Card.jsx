@@ -16,7 +16,7 @@ export function Panel({ title, description, actions, children, className, bodyCl
                 {title}
               </h2>
             )}
-            {description && <p className="mt-0.5 truncate text-xs text-faint">{description}</p>}
+            {description && <p className="mt-0.5 truncate text-2xs text-faint">{description}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-1.5">{actions}</div>}
         </div>

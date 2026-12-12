@@ -136,8 +136,17 @@ export function SegmentedControl({ options, value, onChange, label, size = 'md',
       role="radiogroup"
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={cn('inline-flex items-center rounded border border-line bg-surface-2 p-0.5', className)}
+      className={cn('relative isolate inline-grid grid-flow-col auto-cols-fr rounded border border-line bg-surface-2 p-0.5', className)}
     >
+      {/* Sliding indicator: equal columns, so the track needs no measuring. */}
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0.5 left-0.5 rounded-[4px] bg-surface shadow-sm ring-1 ring-line transition-transform duration-150 ease-out motion-reduce:transition-none"
+        style={{
+          width: `calc((100% - 4px) / ${options.length})`,
+          transform: `translateX(${tabStop * 100}%)`,
+        }}
+      />
       {options.map((option, i) => (
         <button
           key={option.value}
@@ -149,11 +158,9 @@ export function SegmentedControl({ options, value, onChange, label, size = 'md',
           tabIndex={i === tabStop ? 0 : -1}
           onClick={() => onChange(option.value)}
           className={cn(
-            'inline-flex items-center justify-center gap-1.5 rounded-[4px] font-medium transition-colors [&_svg]:size-3.5',
+            'relative z-[1] inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-[4px] font-medium transition-colors [&_svg]:size-3.5',
             size === 'sm' ? 'h-6 px-2 text-xs' : 'h-7 px-2.5 text-[13px]',
-            value === option.value
-              ? 'bg-surface text-fg shadow-sm ring-1 ring-line'
-              : 'text-muted hover:text-fg',
+            value === option.value ? 'text-fg' : 'text-muted hover:text-fg',
           )}
         >
           {option.icon}
