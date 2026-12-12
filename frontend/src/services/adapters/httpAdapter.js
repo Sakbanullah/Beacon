@@ -23,17 +23,29 @@
 import { ApiError } from '../api.js'
 
 const BASE = import.meta.env?.VITE_API_BASE_URL ?? '/api'
+const TIMEOUT_MS = 15_000
 
 async function request(path, { method = 'GET', body } = {}) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   let response
   try {
     response = await fetch(`${BASE}${path}`, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: {
+        Accept: 'application/json',
+        ...(body ? { 'Content-Type': 'application/json' } : null),
+      },
       body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
     })
-  } catch {
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new ApiError(0, 'Request timed out — the Beacon API did not respond in time.')
+    }
     throw new ApiError(0, 'Network error — could not reach the Beacon API.')
+  } finally {
+    clearTimeout(timer)
   }
   if (response.status === 204) return null
   const payload = await response.json().catch(() => null)
