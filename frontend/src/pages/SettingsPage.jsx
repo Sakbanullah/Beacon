@@ -54,7 +54,7 @@ export function SettingsPage() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Appearance" description="Theme applies immediately across every page.">
-          <div className="space-y-5 p-4">
+          <div className="divide-y divide-line px-4">
             <SettingRow label="Theme" hint="Follow the operating system or force light / dark.">
               <SegmentedControl
                 label="Theme"
@@ -83,7 +83,7 @@ export function SettingsPage() {
         </Panel>
 
         <Panel title="Time & date" description="How timestamps are written.">
-          <div className="space-y-5 p-4">
+          <div className="divide-y divide-line px-4">
             <SettingRow label="Clock format" hint="12-hour with AM/PM, or 24-hour.">
               <SegmentedControl
                 label="Clock format"
@@ -112,7 +112,7 @@ export function SettingsPage() {
         </Panel>
 
         <Panel title="Dashboard" description="Defaults for the Overview and services list.">
-          <div className="space-y-5 p-4">
+          <div className="divide-y divide-line px-4">
             <SettingRow label="Default time range" hint="Range selected when the Overview opens.">
               <FilterSelect
                 label="Default range"
@@ -196,7 +196,7 @@ export function SettingsPage() {
 
 function SettingRow({ label, hint, children }) {
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="min-w-0">
         <p className="text-[13px] font-medium text-fg">{label}</p>
         {hint && <p className="mt-0.5 text-xs text-faint">{hint}</p>}
