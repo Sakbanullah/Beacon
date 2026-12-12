@@ -30,6 +30,8 @@ const STATUS_TEXT = {
   down: 'text-crit',
 }
 
+const CHECK_STATUS_LABEL = { up: 'Up', degraded: 'Degraded', down: 'Down' }
+
 export function HistoryPage() {
   const [params, setParams] = useSearchParams()
   const { settings } = useSettings()
@@ -127,8 +129,9 @@ export function HistoryPage() {
                     <Td><span className="text-xs capitalize text-muted">{row.environment}</span></Td>
                     <Td><span className="text-xs text-muted">{MONITORING_METHOD_LABEL[row.method]}</span></Td>
                     <Td align="right">
-                      <span className={`tnum text-xs font-medium ${STATUS_TEXT[row.status]}`}>
-                        {row.statusCode ?? row.status}
+                      <span className="inline-flex items-baseline justify-end gap-1.5">
+                        <span className={`text-xs font-medium ${STATUS_TEXT[row.status] ?? 'text-muted'}`}>{CHECK_STATUS_LABEL[row.status] ?? row.status}</span>
+                        {row.statusCode !== null && <span className="tnum text-2xs text-faint">{row.statusCode}</span>}
                       </span>
                     </Td>
                     <Td align="right"><span className="tnum text-xs">{formatMs(row.responseTimeMs)}</span></Td>
