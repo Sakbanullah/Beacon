@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showSparklines: true,
   showCheckerStatus: true, // show response-time / status columns
   checksPerPage: 25, // 10 | 25 | 50 | 100
+  sidebarCollapsed: false, // manual collapse, honoured at >=1280px
 })
 
 const ENUMS = {
