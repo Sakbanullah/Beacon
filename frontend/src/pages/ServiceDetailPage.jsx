@@ -6,6 +6,7 @@ import { Panel } from '../components/ui/Card.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { EnvBadge, SeverityBadge, IncidentStatusBadge, StatusBadge, Tag } from '../components/ui/Badge.jsx'
 import { MetricCard } from '../components/ui/MetricCard.jsx'
+import { AvailabilityBar } from '../components/ui/AvailabilityBar.jsx'
 import { Table, Td } from '../components/ui/Table.jsx'
 import { ConfirmDialog } from '../components/ui/Dialog.jsx'
 import { EmptyState, ErrorState, Skeleton, TableSkeleton } from '../components/ui/States.jsx'
@@ -17,12 +18,8 @@ import { useToasts } from '../hooks/useToasts.js'
 import { formatDuration, formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
 import { MONITORING_METHOD_LABEL } from '../lib/constants.js'
 
-const AVAILABILITY_STYLE = {
-  up: 'bg-ok/80 hover:bg-ok',
-  degraded: 'bg-warn hover:brightness-110',
-  down: 'bg-crit hover:brightness-110',
-  none: 'bg-surface-3',
-}
+const CHECK_STATUS_LABEL = { up: 'Up', degraded: 'Degraded', down: 'Down' }
+const CHECK_STATUS_TONE = { up: 'text-ok', degraded: 'text-warn', down: 'text-crit' }
 
 export function ServiceDetailPage() {
   const { id } = useParams()
@@ -157,27 +154,9 @@ export function ServiceDetailPage() {
         </Panel>
       </div>
 
-      <Panel title="Availability" description="Last 30 days, 6-hour buckets (colour = coverage, hover for detail)">
+      <Panel title="Availability" description="Last 30 days, 6-hour buckets (colour = coverage)">
         <div className="px-3 py-3">
-          <div className="flex h-7 gap-[2px]" role="img" aria-label="Availability over the last 30 days">
-            {availability.map((bucket) => (
-              <span
-                key={bucket.start}
-                title={`${new Date(bucket.start).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ${new Date(bucket.start).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false })} — ${bucket.state === 'none' ? 'no data' : `${formatPercent(bucket.uptime, 2)} up (${bucket.checks} checks)`}`}
-                className={`flex-1 rounded-[1px] transition-colors ${AVAILABILITY_STYLE[bucket.state] ?? AVAILABILITY_STYLE.none}`}
-              />
-            ))}
-          </div>
-          <div className="mt-2 flex items-center justify-between text-2xs text-faint">
-            <span>30 days ago</span>
-            <span className="flex items-center gap-3">
-              <Legend state="up" label="Up" />
-              <Legend state="degraded" label="Degraded" />
-              <Legend state="down" label="Down" />
-              <Legend state="none" label="No data" />
-            </span>
-            <span>Now</span>
-          </div>
+          <AvailabilityBar buckets={availability} />
         </div>
       </Panel>
 
@@ -198,7 +177,12 @@ export function ServiceDetailPage() {
                   <tr key={check.id}>
                     <Td><span className="tnum text-xs text-muted">{formatTimestamp(check.timestamp, settings, now)}</span></Td>
                     <Td align="right">
-                      {check.status === 'up' ? <span className="tnum text-xs text-ok">{check.statusCode ?? 'OK'}</span> : <span className="tnum text-xs text-warn">{check.statusCode ?? check.status}</span>}
+                      <span className="inline-flex items-baseline justify-end gap-1.5">
+                        <span className={`text-xs font-medium ${CHECK_STATUS_TONE[check.status] ?? 'text-muted'}`}>
+                          {CHECK_STATUS_LABEL[check.status] ?? check.status}
+                        </span>
+                        {check.statusCode !== null && <span className="tnum text-2xs text-faint">{check.statusCode}</span>}
+                      </span>
                     </Td>
                     <Td align="right"><span className="tnum text-xs">{formatMs(check.responseTimeMs)}</span></Td>
                     <Td><span className="truncate text-xs text-faint">{check.error ?? '—'}</span></Td>
@@ -274,15 +258,6 @@ function Row({ label, children }) {
       <dt className="shrink-0 text-muted">{label}</dt>
       <dd className="min-w-0 text-right text-fg">{children}</dd>
     </div>
-  )
-}
-
-function Legend({ state, label }) {
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span aria-hidden className={`size-2 rounded-[1px] ${AVAILABILITY_STYLE[state]}`} />
-      {label}
-    </span>
   )
 }
 

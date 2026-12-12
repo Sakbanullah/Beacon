@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ExternalLink, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { Table, Td, Th } from '../../components/ui/Table.jsx'
 import { EnvBadge, StatusBadge } from '../../components/ui/Badge.jsx'
@@ -8,13 +8,9 @@ import { ActionMenu } from '../../components/ui/Menu.jsx'
 import { formatMs, formatPercent, formatTimestamp } from '../../lib/format.js'
 import { MONITORING_METHOD_LABEL, TONE } from '../../lib/constants.js'
 
-const openRow = (event) => {
-  if (event.key === 'Enter') event.currentTarget.querySelector('a')?.click()
-}
-
 /**
- * Services data table. Rows navigate on click/Enter; the action menu stops
- * propagation so opening it never navigates.
+ * Services data table. The row navigates on click; the name is a real link so
+ * keyboard users get native Enter handling and the action menu stays reachable.
  */
 export function ServiceTable({ services, sort, onSort, settings, actions, density = 'comfortable' }) {
   const [now] = useState(() => Date.now())
@@ -47,10 +43,16 @@ function ServiceRow({ service, settings, actions, now }) {
   const go = () => navigate(`/services/${service.id}`)
 
   return (
-    <tr data-clickable="true" onClick={go} onKeyDown={openRow} tabIndex={0} aria-label={`Open ${service.name}`}>
+    <tr data-clickable="true" onClick={go}>
       <Td>
         <div className="flex min-w-0 flex-col">
-          <span className="truncate font-medium text-fg">{service.name}</span>
+          <Link
+            to={`/services/${service.id}`}
+            onClick={(event) => event.stopPropagation()}
+            className="truncate font-medium text-fg hover:underline"
+          >
+            {service.name}
+          </Link>
           <span className="truncate font-mono text-2xs text-faint">{service.url}</span>
         </div>
       </Td>
