@@ -73,15 +73,46 @@ export function OverviewPage() {
         <>
           <HealthBanner metrics={m} />
 
-          <section aria-label="Key metrics" className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-            <MetricCard label="Total services" value={m.total} detail={`${m.paused} paused`} to="/services" />
-            <MetricCard label="Operational" value={m.operational} tone="ok" detail="Passing checks" to="/services?status=operational" />
-            <MetricCard label="Degraded" value={m.degraded} tone={m.degraded ? 'warn' : 'default'} detail="Slow or partial" to="/services?status=degraded" />
-            <MetricCard label="Down" value={m.down} tone={m.down ? 'crit' : 'default'} detail="Failing checks" to="/services?status=down" />
-            <MetricCard label="Active incidents" value={m.activeIncidents} tone={m.activeIncidents ? 'crit' : 'ok'} detail="Unresolved" to="/incidents" />
-            <MetricCard label="Avg uptime" value={formatPercent(m.uptime)} detail="30-day mean" tone={m.uptime !== null && m.uptime < 99 ? 'warn' : 'ok'} />
-            <MetricCard label="Avg response" value={formatMs(m.avgResponseTimeMs)} detail="30-day mean" tone="accent" />
-            <MetricCard label="Checks (24h)" value={m.checksLast24h.toLocaleString()} detail="Probes executed" />
+          <section aria-label="Needs attention" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <MetricCard
+              variant="primary"
+              label="Down"
+              value={m.down}
+              tone={m.down ? 'crit' : 'ok'}
+              detail={m.down ? 'Failing checks' : 'None failing'}
+              to="/services?status=down"
+            />
+            <MetricCard
+              variant="primary"
+              label="Degraded"
+              value={m.degraded}
+              tone={m.degraded ? 'warn' : 'ok'}
+              detail={m.degraded ? 'Slow or partial' : 'None degraded'}
+              to="/services?status=degraded"
+            />
+            <MetricCard
+              variant="primary"
+              label="Active incidents"
+              value={m.activeIncidents}
+              tone={m.activeIncidents ? 'crit' : 'ok'}
+              detail={m.activeIncidents ? 'Unresolved' : 'None open'}
+              to="/incidents"
+            />
+            <MetricCard
+              variant="primary"
+              label="Operational"
+              value={`${m.operational}/${m.total - m.paused}`}
+              tone="ok"
+              detail={`${m.total} services · ${m.paused} paused`}
+              to="/services?status=operational"
+            />
+          </section>
+
+          <section aria-label="Measured coverage" className="card grid grid-cols-2 divide-line sm:grid-cols-4 sm:divide-x">
+            <Stat label="Total services" value={m.total} detail={`${m.paused} paused`} to="/services" />
+            <Stat label="Uptime · 30 days" value={formatPercent(m.uptime)} detail="Mean across services" />
+            <Stat label="Response · 30 days" value={formatMs(m.avgResponseTimeMs)} detail="Mean latency" />
+            <Stat label="Checks · last 24h" value={m.checksLast24h.toLocaleString()} detail="Probes executed" />
           </section>
 
           <div className="grid gap-4 xl:grid-cols-3">
@@ -150,13 +181,31 @@ export function OverviewPage() {
   )
 }
 
+function Stat({ label, value, detail, to }) {
+  const body = (
+    <>
+      <p className="text-2xs font-medium uppercase tracking-wider text-faint">{label}</p>
+      <p className="stat mt-1.5 text-xl font-semibold">{value}</p>
+      <p className="mt-0.5 text-xs text-muted">{detail}</p>
+    </>
+  )
+  return to ? (
+    <Link to={to} className="block px-3.5 py-3 transition-colors hover:bg-surface-2/50">
+      {body}
+    </Link>
+  ) : (
+    <div className="px-3.5 py-3">{body}</div>
+  )
+}
+
 function OverViewSkeleton() {
   return (
     <div className="space-y-4" aria-busy="true">
       <Skeleton className="h-14 rounded-lg" />
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-8">
-        {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-[88px] rounded-lg" />)}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[104px] rounded-lg" />)}
       </div>
+      <Skeleton className="h-[76px] rounded-lg" />
       <div className="grid gap-4 xl:grid-cols-3">
         <Skeleton className="h-72 rounded-lg xl:col-span-2" />
         <Skeleton className="h-72 rounded-lg" />
