@@ -44,7 +44,8 @@ export function ServicesPage({ createOnLoad = false }) {
     [debouncedSearch, status, environment, sort],
   )
   const servicesQuery = useServices(query)
-    const changeFilter = (setter) => (value) => {
+
+  const changeFilter = (setter) => (value) => {
     setter(value)
     setPage(1)
   }
@@ -53,7 +54,6 @@ export function ServicesPage({ createOnLoad = false }) {
     setSort((s) => ({ key, order: s.key === key && s.order === 'asc' ? 'desc' : 'asc' }))
     setPage(1)
   }
-
 
   const all = servicesQuery.data ?? []
 
@@ -166,14 +166,18 @@ export function ServicesPage({ createOnLoad = false }) {
               Clear filters
             </Button>
           )}
-          <button
-            type="button"
-            onClick={() => update({ defaultView: view })}
-            className="ml-auto hidden text-2xs text-faint underline-offset-2 hover:text-fg hover:underline sm:inline"
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              update({ defaultView: view })
+              toasts.success('Layout saved', `The ${view} view is now the default.`)
+            }}
+            className="ml-auto"
             title="Save the current layout as your default"
           >
-            Save “{view}” as default layout
-          </button>
+            Save “{view}” as default
+          </Button>
         </Toolbar>
 
         {servicesQuery.loading && !servicesQuery.data ? (
