@@ -4,12 +4,17 @@
  * Metrics: {
  *   health: 'operational'|'degraded'|'critical',
  *   counts: { operational, degraded, down, paused, unknown },
- *   total, activeIncidents, uptime, avgResponseTimeMs, checksLast24h,
+ *   total, monitored, activeIncidents, uptime, avgResponseTimeMs, checksLast24h,
+ *   operational, degraded, down, paused, unknown,
  *   services: Service[],
  *   responseSeries: { t, avg, p95 }[],
  *   uptimeSeries: { t, uptime }[],
  *   recentIncidents: Incident[]
  * }
+ *
+ * `monitored` is the KPI denominator: total minus paused. Unknown services are
+ * monitored but never counted as operational. `uptime` is check-weighted over
+ * the last 30 days across every monitored service.
  */
 import { latency } from './api.js'
 import { mockAdapter } from './adapters/mockAdapter.js'

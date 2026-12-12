@@ -168,6 +168,25 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     return computeUptime(data.checks.filter((c) => c.timestamp > windowStart))
   }
 
+  /**
+   * Check-weighted uptime across several services over one fixed window.
+   * One shared denominator (every check in the window) keeps the dashboard
+   * figure consistent with the per-service numbers it is built from.
+   */
+  function uptimeAcross(services, windowStart) {
+    let sum = 0
+    let n = 0
+    for (const service of services) {
+      if (service.statusOverride === 'paused' || saved.overrides[service.id]?.deleted) continue
+      for (const c of dataset(service).checks) {
+        if (c.timestamp <= windowStart) continue
+        sum += STATUS_WEIGHT[c.status]
+        n += 1
+      }
+    }
+    return n ? (sum / n) * 100 : null
+  }
+
   function view(service, data) {
     const status = statusOf(service, data)
     const publicService = toPublic(service)
@@ -467,7 +486,6 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
       const active = incidents.filter((i) => i.status !== 'resolved')
       const monitored = services.filter((s) => s.status !== 'paused')
       const mean = (arr) => (arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null)
-      const uptime = mean(monitored.filter((s) => s.uptime30d !== null).map((s) => s.uptime30d))
       const avgResponseTimeMs = mean(
         monitored.filter((s) => s.avgResponseTimeMs !== null).map((s) => s.avgResponseTimeMs),
       )
@@ -521,13 +539,16 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
         health,
         counts,
         total: services.length,
+        // Monitored = everything that is not paused. This is the only valid
+        // denominator for "operational N/M" and for coverage percentages.
+        monitored: services.length - counts.paused,
         operational: counts.operational,
         degraded: counts.degraded,
         down: counts.down,
         paused: counts.paused,
         unknown: counts.unknown,
         activeIncidents: active.length,
-        uptime,
+        uptime: uptimeAcross(definitions(), cutoff - 30 * DAY),
         avgResponseTimeMs: avgResponseTimeMs === null ? null : Math.round(avgResponseTimeMs),
         checksLast24h,
         services,
@@ -614,6 +635,7 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     environments() {
       const services = this.listServices()
       const active = this.listIncidents().filter((i) => i.status !== 'resolved')
+      const defs = definitions()
       return ENVIRONMENTS.map((environment) => {
         const list = services.filter((s) => s.environment === environment)
         const health = list.some((s) => s.status === 'down')
@@ -623,13 +645,15 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
             : list.some((s) => s.status === 'operational')
               ? 'operational'
               : 'unknown'
-        const ups = list.map((s) => s.uptime30d).filter((v) => v !== null)
         return {
           environment,
           services: list,
           health,
           activeIncidents: active.filter((i) => i.environment === environment).length,
-          uptime: ups.length ? ups.reduce((a, b) => a + b, 0) / ups.length : null,
+          uptime: uptimeAcross(
+            defs.filter((s) => s.environment === environment),
+            clock() - 30 * DAY,
+          ),
         }
       })
     },
