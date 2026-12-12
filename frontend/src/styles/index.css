@@ -18,6 +18,7 @@
     --ok: #1a7f37;
     --warn: #b45309;
     --crit: #c4242e;
+    --crit-fg: #ffffff;
     --info: #1d5fd1;
     --idle: #646c7a;
 
@@ -35,6 +36,7 @@
     --ok-rgb: 26 127 55;
     --warn-rgb: 180 83 9;
     --crit-rgb: 196 36 46;
+    --crit-fg-rgb: 255 255 255;
     --info-rgb: 29 95 209;
     --idle-rgb: 100 108 122;
 
@@ -57,6 +59,7 @@
     --ok: #3fb950;
     --warn: #e3a008;
     --crit: #f85149;
+    --crit-fg: #1b0507;
     --info: #6ea8fe;
     --idle: #8b95a5;
 
@@ -74,6 +77,7 @@
     --ok-rgb: 63 185 80;
     --warn-rgb: 227 160 8;
     --crit-rgb: 248 81 73;
+    --crit-fg-rgb: 27 5 7;
     --info-rgb: 110 168 254;
     --idle-rgb: 139 149 165;
 

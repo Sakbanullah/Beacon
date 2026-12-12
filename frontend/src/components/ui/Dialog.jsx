@@ -2,7 +2,7 @@ import { useEffect, useId, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from './cn.js'
-import { IconButton } from './Button.jsx'
+import { Button, IconButton } from './Button.jsx'
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -105,21 +105,12 @@ export function ConfirmDialog({ open, title, description, confirmLabel = 'Confir
       dismissible={!loading}
       footer={
         <>
-          <button type="button" onClick={onCancel} disabled={loading} className="inline-flex h-8 items-center rounded border border-line-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-2 disabled:opacity-50">
+          <Button variant="secondary" onClick={onCancel} disabled={loading}>
             Cancel
-          </button>
-          <button
-            type="button"
-            data-autofocus
-            onClick={onConfirm}
-            disabled={loading}
-            className={cn(
-              'inline-flex h-8 items-center rounded border px-3 text-[13px] font-medium text-white disabled:opacity-60',
-              tone === 'danger' ? 'border-crit bg-crit hover:brightness-110' : 'border-accent bg-accent text-accent-fg',
-            )}
-          >
-            {loading ? 'Working…' : confirmLabel}
-          </button>
+          </Button>
+          <Button variant={tone === 'danger' ? 'danger' : 'primary'} data-autofocus onClick={onConfirm} loading={loading}>
+            {confirmLabel}
+          </Button>
         </>
       }
     >

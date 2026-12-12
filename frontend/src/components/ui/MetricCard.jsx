@@ -77,7 +77,7 @@ function Trend({ value, label, good = 'up' }) {
 /** A compact horizontal sparkline drawn as an SVG path. */
 export function Sparkline({ values = [], tone = '--accent', className, height = 22 }) {
   const points = values.filter((v) => Number.isFinite(v))
-  if (points.length < 2) return <div className={cn('h-[22px]', className)} aria-hidden />
+  if (points.length < 2) return <div className={cn('w-full', className)} style={{ height }} aria-hidden />
   const min = Math.min(...points)
   const max = Math.max(...points)
   const span = max - min || 1
@@ -85,7 +85,7 @@ export function Sparkline({ values = [], tone = '--accent', className, height = 
   const step = w / (points.length - 1)
   const path = points.map((v, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(2)},${(height - 2 - ((v - min) / span) * (height - 4)).toFixed(2)}`).join(' ')
   return (
-    <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" className={cn('h-[22px] w-full', className)} aria-hidden>
+    <svg viewBox={`0 0 ${w} ${height}`} preserveAspectRatio="none" style={{ height }} className={cn('w-full', className)} aria-hidden>
       <path d={path} fill="none" stroke={`var(${tone})`} strokeWidth="1.25" vectorEffect="non-scaling-stroke" opacity="0.85" />
     </svg>
   )

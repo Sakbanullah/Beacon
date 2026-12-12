@@ -6,7 +6,7 @@ const VARIANTS = {
   primary: 'bg-accent text-accent-fg border-accent hover:brightness-110 active:brightness-95',
   secondary: 'bg-surface text-fg border-line-strong hover:bg-surface-2',
   ghost: 'bg-transparent text-muted border-transparent hover:bg-surface-2 hover:text-fg',
-  danger: 'bg-crit text-white border-crit hover:brightness-110',
+  danger: 'bg-crit text-crit-fg border-crit hover:brightness-110',
   'danger-ghost': 'bg-transparent text-crit border-transparent hover:bg-crit/10',
 }
 

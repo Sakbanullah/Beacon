@@ -21,6 +21,7 @@ export default {
         ok: 'rgb(var(--ok-rgb) / <alpha-value>)',
         warn: 'rgb(var(--warn-rgb) / <alpha-value>)',
         crit: 'rgb(var(--crit-rgb) / <alpha-value>)',
+        'crit-fg': 'rgb(var(--crit-fg-rgb) / <alpha-value>)',
         info: 'rgb(var(--info-rgb) / <alpha-value>)',
         idle: 'rgb(var(--idle-rgb) / <alpha-value>)',
       },
