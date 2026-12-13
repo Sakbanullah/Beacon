@@ -25,7 +25,7 @@ export function UptimeChart({ data, height = 200, slo = 99.9 }) {
             axisLine={false}
             minTickGap={36}
           />
-          <YAxis domain={[Math.max(0, min), 100]} tickFormatter={(v) => v.toFixed(1)} tickLine={false} axisLine={false} width={52} />
+          <YAxis domain={[Math.max(0, min), 100]} tickFormatter={(v) => v.toFixed(1)} tickLine={false} axisLine={false} width={56} />
           <Tooltip
             content={
               <ChartTooltip
@@ -35,7 +35,7 @@ export function UptimeChart({ data, height = 200, slo = 99.9 }) {
             }
             cursor={{ fill: 'color-mix(in srgb, var(--accent) 8%, transparent)' }}
           />
-          <ReferenceLine y={slo} stroke={CHART_COLORS.warn} strokeDasharray="4 3" label={{ value: `SLO ${slo}%`, position: 'insideTopRight', fill: 'var(--faint)', fontSize: 10 }} />
+          <ReferenceLine y={slo} stroke={CHART_COLORS.warn} strokeDasharray="4 3" />
           <Bar dataKey="uptime" name="Uptime" radius={[2, 2, 0, 0]}>
             {points.map((p) => (
               <Cell key={p.t} fill={p.uptime >= slo ? CHART_COLORS.ok : p.uptime >= slo - 0.5 ? CHART_COLORS.warn : CHART_COLORS.crit} />

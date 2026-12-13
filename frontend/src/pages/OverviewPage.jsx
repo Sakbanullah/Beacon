@@ -190,7 +190,7 @@ export function OverviewPage() {
             </Panel>
             <Panel
               title="Uptime"
-              description={`${formatPercent(m.uptime)} across monitored checks`}
+              description={`${formatPercent(m.uptime)} across monitored checks · SLO 99.9%`}
             >
               <div className="px-2 pb-3 pt-4">
                 <UptimeChart data={m.uptimeSeries} height={232} />
