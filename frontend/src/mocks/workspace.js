@@ -140,18 +140,29 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     // real prober reports a check. Only when its probe config changed do we
     // derive a baseline history to demo what a running service looks like.
     if (service.isCustom && saved.overrides[service.id]?.historyReset !== true) {
-      const value = { checks: [], incidents: [], live: null }
+      const value = { checks: [], coarse: [], incidents: [], live: null }
       cache.set(service.id, { key, value })
       return value
     }
     const withFaults = !service.isCustom && saved.overrides[service.id]?.historyReset !== true
-    const checks = deriveChecks(
-      { ...service, id: withFaults ? service.id : `custom-${service.createdAt}` },
-      { anchor: service.isCustom ? service.createdAt : meta.anchor, withFaults },
-    )
-    let incidents = withFaults ? deriveIncidents(service, checks) : []
-    const live = withFaults ? liveFault(service, checks, meta.anchor) : null
-    const value = { checks, incidents, live }
+    const anchor = service.isCustom ? service.createdAt : meta.anchor
+    const id = withFaults ? service.id : `custom-${service.createdAt}`
+    // A seeded `unknown` endpoint has never been checked: no history at all, so
+    // no uptime, response time or incident can be shown for it.
+    const neverChecked = service.statusOverride === 'unknown'
+    // Raw checks power the check log and recent checks; they are capped.
+    const checks = neverChecked ? [] : deriveChecks({ ...service, id }, { anchor, withFaults })
+    // Aggregates (uptime, charts, incidents) are sampled at 5 minutes so the
+    // full 30-day window fits in memory regardless of the probe interval.
+    const coarse = checks.length
+      ? deriveChecks(
+          { ...service, id, intervalSeconds: Math.max(service.intervalSeconds, 300) },
+          { anchor, withFaults },
+        )
+      : []
+    const incidents = withFaults && !neverChecked ? deriveIncidents(service, coarse) : []
+    const live = withFaults && !neverChecked ? liveFault(service, checks, meta.anchor) : null
+    const value = { checks, coarse, incidents, live }
     cache.set(service.id, { key, value })
     return value
   }
@@ -177,9 +188,9 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     return deriveStatus(service, data.checks, data.live, clock(), override)
   }
 
-  function uptime(service, data, windowStart) {
+  function uptime(service, checks, windowStart) {
     if (service.statusOverride === 'paused') return null
-    return computeUptime(data.checks.filter((c) => c.timestamp > windowStart))
+    return computeUptime(checks.filter((c) => c.timestamp > windowStart))
   }
 
   /**
@@ -192,7 +203,7 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     let n = 0
     for (const service of services) {
       if (service.statusOverride === 'paused' || saved.overrides[service.id]?.deleted) continue
-      for (const c of dataset(service).checks) {
+      for (const c of dataset(service).coarse) {
         if (c.timestamp <= windowStart) continue
         sum += STATUS_WEIGHT[c.status]
         n += 1
@@ -205,7 +216,7 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     const status = statusOf(service, data)
     const publicService = toPublic(service)
     const avg = (() => {
-      const lat = data.checks
+      const lat = data.coarse
         .filter((c) => c.timestamp > clock() - 30 * DAY)
         .map((c) => c.responseTimeMs)
         .filter((v) => v !== null && v !== undefined)
@@ -214,14 +225,14 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     const current = status.status === 'up' || status.status === 'degraded'
       ? data.checks[data.checks.length - 1]?.responseTimeMs ?? null
       : null
-    const spark = responseSeries(data.checks, { bucketMs: HOUR, buckets: 24, now: clock() }).map((p) => p.avg)
+    const spark = responseSeries(data.coarse, { bucketMs: HOUR, buckets: 24, now: clock() }).map((p) => p.avg)
     return {
       ...publicService,
       status: status.status === 'up' ? 'operational' : status.status,
       lastCheckedAt: status.lastCheckedAt,
       currentResponseTimeMs: current,
       avgResponseTimeMs: avg,
-      uptime30d: uptime(service, data, clock() - 30 * DAY),
+      uptime30d: uptime(service, data.coarse, clock() - 30 * DAY),
       sparkline: spark,
     }
   }
@@ -314,11 +325,12 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
       const service = definitions().find((s) => s.id === id)
       if (!service || saved.overrides[id]?.deleted) return null
       const data = dataset(service)
+      const now = clock()
       return {
         service: view(service, data),
         incidents: incidentsFor(service, data),
-        availability: availabilityBuckets(data.checks, { bucketMs: 6 * HOUR, buckets: 120, now: clock() }),
-        response: responseSeries(data.checks, { bucketMs: 6 * HOUR, buckets: 120, now: clock() }),
+        availability: availabilityBuckets(data.coarse, { bucketMs: 6 * HOUR, buckets: 120, now }),
+        response: responseSeries(data.coarse, { bucketMs: 6 * HOUR, buckets: 120, now }),
         recentChecks: data.checks.slice(-40).reverse(),
         intervalMinutes: serviceIntervalMinutes(service),
       }
@@ -516,8 +528,10 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
         const data = dataset(service)
         if (service.statusOverride === 'paused') continue
         for (const c of data.checks) {
+          if (c.timestamp <= cutoff && c.timestamp > cutoff - 24 * HOUR) checksLast24h += 1
+        }
+        for (const c of data.coarse) {
           if (c.timestamp > cutoff) continue
-          if (c.timestamp > cutoff - 24 * HOUR) checksLast24h += 1
           if (c.timestamp < start) continue
           const idx = Math.min(buckets - 1, Math.floor((c.timestamp - start) / step))
           if (c.responseTimeMs !== null) resp[idx].push(c.responseTimeMs)
@@ -533,7 +547,7 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
       }))
       for (const service of definitions()) {
         if (service.statusOverride === 'paused' || saved.overrides[service.id]?.deleted) continue
-        for (const c of dataset(service).checks) {
+        for (const c of dataset(service).coarse) {
           if (c.timestamp > cutoff) continue
           const age = Math.floor((cutoff - c.timestamp) / DAY)
           if (age < 0 || age >= 30) continue

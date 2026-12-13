@@ -11,7 +11,7 @@ import { MINUTE, DAY } from '../lib/constants.js'
 import { DATASET_VERSION, INCIDENT_PROFILE, DEGRADED_DETAIL, DEFAULT_GAWE_DETAIL } from './seed.js'
 
 /** Maximum checks kept per service (rolling 30-day window cap). */
-export const MAX_CHECKS_PER_SERVICE = 2160
+export const MAX_CHECKS_PER_SERVICE = 8640
 
 /**
  * @param {object} service - seed service (faults, method, baseLatencyMs, expectedStatus)
@@ -36,7 +36,9 @@ export function deriveChecks(service, { anchor, withFaults = true, windowDays = 
     const ageMinutes = (anchorAligned - ts) / MINUTE
     const inFault =
       faults.find(
-        (f) => ageMinutes >= f.offsetHours * 60 && ageMinutes < (f.offsetHours + f.durationMinutes / 60) * 60,
+        (f) =>
+          ageMinutes <= f.offsetHours * 60 &&
+          ageMinutes > f.offsetHours * 60 - f.durationMinutes,
       ) || null
 
     // Smooth latency walk (one step per 3 checks) scaled by per-check jitter.
@@ -56,7 +58,7 @@ export function deriveChecks(service, { anchor, withFaults = true, windowDays = 
     if (inFault) {
       // Ramp the fault in and out so checks, incidents and recovery events
       // describe the same window.
-      const faultStart = anchorAligned - (inFault.offsetHours * 60 + inFault.durationMinutes) * MINUTE
+      const faultStart = anchorAligned - inFault.offsetHours * 60 * MINUTE
       // Intensity ramps up over the first minute of the fault and decays over
       // the last `ramp` minutes before recovery. Past the anchor a live fault
       // is assumed to be in its steady state, so it stays visible.
@@ -195,18 +197,20 @@ export function liveFault(service, checks, anchor) {
     runStart = Math.max(checks[0].timestamp, anchor - covering.offsetHours * 60 * MINUTE)
     runStatus = covering.status
   }
-  const runMinutes = (last.timestamp - runStart) / MINUTE + service.intervalSeconds / 60
   const fault = faults.find((f) => {
     const startMs = anchor - f.offsetHours * 60 * MINUTE
     return startMs >= runStart - 90 * MINUTE && startMs <= last.timestamp + MINUTE
   })
-  // A live window ends at `fault.until` (wall clock, "HH:MM", UTC) so the demo
-  // recovers on its own shortly after the session starts; otherwise it runs
-  // for the rest of the planned duration.
+  // A live window ends at `fault.until` (wall clock, "HH:MM", UTC) when that
+  // time falls inside the planned window, otherwise when the planned duration
+  // runs out. It never closes before the outage opened.
+  const plannedEnd = fault ? Math.max(anchor, runStart + fault.durationMinutes * MINUTE) : null
+  const untilEnd = fault?.until ? utcTimeOnDay(anchor, fault.until) : null
   const end = fault
-    ? fault.until
-      ? utcTimeOnDay(anchor, fault.until)
-      : anchor + Math.max(4, fault.offsetHours * 60 + fault.durationMinutes - runMinutes) * MINUTE
+    ? Math.max(
+        runStart + 4 * MINUTE,
+        untilEnd !== null && untilEnd > runStart && untilEnd < plannedEnd ? untilEnd : plannedEnd,
+      )
     : null
   const start = runStart
   const key = hashString(`${DATASET_VERSION}:${service.id}:live`)
