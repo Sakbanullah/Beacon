@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowUpRight, Layers, TriangleAlert } from 'lucide-react'
+import { ArrowUpRight, TriangleAlert } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
 import { StatusBadge } from '../components/ui/Badge.jsx'
@@ -10,7 +10,7 @@ import { Button } from '../components/ui/Button.jsx'
 import { useEnvironments } from '../features/dashboard/api.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
-import { ENVIRONMENT_DESCRIPTION, ENVIRONMENT_LABEL, MONITORING_METHOD_LABEL, TONE } from '../lib/constants.js'
+import { ENVIRONMENT_DESCRIPTION, ENVIRONMENT_LABEL, MONITORING_METHOD_LABEL, SERVICE_STATUS_LABEL, TONE } from '../lib/constants.js'
 
 const HEALTH_TONE = {
   operational: 'border-ok/25',
@@ -28,12 +28,11 @@ export function EnvironmentsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        breadcrumbs={[{ label: 'Beacon', to: '/' }, { label: 'Environments' }]}
         title="Environments"
         description="Services grouped by deployment environment, with rolled-up health."
         actions={
           <Link to="/services">
-            <Button>
+            <Button size="sm">
               Manage services <ArrowUpRight />
             </Button>
           </Link>
@@ -54,19 +53,14 @@ export function EnvironmentsPage() {
               <Panel
                 key={env.environment}
                 className={`border ${HEALTH_TONE[env.health] ?? 'border-line'}`}
-                title={
-                  <span className="flex items-center gap-2">
-                    <Layers aria-hidden className="size-3.5 text-faint" />
-                    {ENVIRONMENT_LABEL[env.environment]}
-                  </span>
-                }
+                title={ENVIRONMENT_LABEL[env.environment]}
                 description={ENVIRONMENT_DESCRIPTION[env.environment]}
                 actions={<StatusBadge status={env.health} />}
                 bodyClassName=""
               >
                 <dl className="grid grid-cols-3 divide-x divide-line border-b border-line text-center">
                   <Cell label="Services" value={env.services.length} sub={`${monitored.length} monitored`} />
-                  <Cell label="Uptime 30d" value={formatPercent(env.uptime)} sub="mean" />
+                  <Cell label="Uptime 30d" value={formatPercent(env.uptime)} sub="all checks" />
                   <Cell label="Open incidents" value={env.activeIncidents} sub={env.activeIncidents ? 'needs attention' : 'all clear'} tone={env.activeIncidents ? 'text-warn' : undefined} />
                 </dl>
                 {env.services.length === 0 ? (
@@ -79,8 +73,9 @@ export function EnvironmentsPage() {
                   <ul className="divide-y divide-line">
                     {env.services.map((service) => (
                       <li key={service.id}>
-                        <Link to={`/services/${service.id}`} className="flex items-center gap-2.5 px-3 py-2 hover:bg-surface-2/50">
+                        <Link to={`/services/${service.id}`} className="flex items-center gap-2.5 px-3 py-2 transition-colors hover:bg-surface-2/50">
                           <span className={`size-2 shrink-0 rounded-full ${service.status === 'operational' ? 'bg-ok' : service.status === 'degraded' ? 'bg-warn' : service.status === 'down' ? 'bg-crit animate-live' : 'bg-idle'}`} aria-hidden />
+                          <span className="sr-only">{SERVICE_STATUS_LABEL[service.status] ?? service.status}: </span>
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-[13px] text-fg">{service.name}</p>
                             <p className="truncate text-2xs text-faint">
@@ -94,7 +89,9 @@ export function EnvironmentsPage() {
                           )}
                           <div className="w-16 text-right">
                             <p className="tnum text-xs text-fg">{formatPercent(service.uptime30d)}</p>
-                            <p className="tnum text-2xs text-faint">{formatMs(service.avgResponseTimeMs)}</p>
+                            <p className="tnum text-2xs text-faint">
+                              {service.status === 'paused' ? '—' : formatMs(service.avgResponseTimeMs)}
+                            </p>
                           </div>
                         </Link>
                       </li>

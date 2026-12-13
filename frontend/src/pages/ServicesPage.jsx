@@ -50,6 +50,12 @@ export function ServicesPage({ createOnLoad = false }) {
     setPage(1)
   }
 
+  // The layout choice persists silently; no "save" button to remember.
+  const changeView = (value) => {
+    setView(value)
+    update({ defaultView: value })
+  }
+
   const onSort = (key) => {
     setSort((s) => ({ key, order: s.key === key && s.order === 'asc' ? 'desc' : 'asc' }))
     setPage(1)
@@ -111,7 +117,6 @@ export function ServicesPage({ createOnLoad = false }) {
   return (
     <div className="space-y-4">
       <PageHeader
-        breadcrumbs={[{ label: 'Beacon', to: '/' }, { label: 'Services' }]}
         title="Services"
         description={servicesQuery.data ? `${all.length} registered services across ${new Set(all.map((s) => s.environment)).size} environments` : 'Registered monitoring endpoints'}
         actions={
@@ -119,7 +124,7 @@ export function ServicesPage({ createOnLoad = false }) {
             <SegmentedControl
               label="Layout"
               value={view}
-              onChange={setView}
+              onChange={changeView}
               options={[
                 { value: 'table', label: 'Table', icon: <List />, iconOnly: true, title: 'Table view' },
                 { value: 'cards', label: 'Cards', icon: <LayoutGrid />, iconOnly: true, title: 'Card view' },
@@ -132,11 +137,7 @@ export function ServicesPage({ createOnLoad = false }) {
         }
       />
 
-      <Panel
-        title="Registered services"
-        actions={<span className="tnum text-xs text-faint">{all.length} total</span>}
-        bodyClassName=""
-      >
+      <Panel bodyClassName="">
         <Toolbar className="border-b border-line">
           <SearchInput value={search} onChange={changeFilter(setSearch)} placeholder="Search name, URL or tag…" className="w-full sm:w-64" />
           <FilterSelect label="Status" value={status} onChange={changeFilter(setStatus)} options={statusOptions} />
@@ -166,18 +167,7 @@ export function ServicesPage({ createOnLoad = false }) {
               Clear filters
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => {
-              update({ defaultView: view })
-              toasts.success('Layout saved', `The ${view} view is now the default.`)
-            }}
-            className="ml-auto"
-            title="Save the current layout as your default"
-          >
-            Save “{view}” as default
-          </Button>
+          <span className="tnum ml-auto hidden text-xs text-faint sm:inline">{all.length} total</span>
         </Toolbar>
 
         {servicesQuery.loading && !servicesQuery.data ? (

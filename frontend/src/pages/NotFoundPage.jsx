@@ -7,7 +7,7 @@ import { Button } from '../components/ui/Button.jsx'
 export function NotFoundPage() {
   return (
     <div className="space-y-4">
-      <PageHeader breadcrumbs={[{ label: 'Beacon', to: '/' }, { label: 'Not found' }]} title="Page not found" />
+      <PageHeader title="Page not found" description="This route is not part of Beacon." />
       <Card>
         <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
           <span className="flex size-10 items-center justify-center rounded-full border border-line bg-surface-2 text-faint">

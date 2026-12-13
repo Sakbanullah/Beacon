@@ -41,7 +41,6 @@ export function SettingsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        breadcrumbs={[{ label: 'Beacon', to: '/' }, { label: 'Settings' }]}
         title="Settings"
         description="Preferences are stored locally in this browser and apply to this frontend only."
         actions={

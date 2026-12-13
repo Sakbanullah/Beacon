@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronRight, ShieldCheck } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
 import { Button } from '../components/ui/Button.jsx'
@@ -73,12 +73,11 @@ export function IncidentsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        breadcrumbs={[{ label: 'Beacon', to: '/' }, { label: 'Incidents' }]}
         title="Incidents"
         description="Recorded outages and degradations. Acknowledge to take ownership; resolve when the service is healthy."
       />
 
-      <Panel bodyClassName="" title="Incident log" actions={incidents.data && <span className="tnum text-xs text-faint">{visible.length} shown</span>}>
+      <Panel bodyClassName="">
         <Toolbar className="border-b border-line">
           <SegmentedControl label="Incident state" value={status} onChange={setStatus} options={FILTERS} size="sm" />
           <FilterSelect
@@ -95,6 +94,7 @@ export function IncidentsPage() {
             className="min-w-[11rem]"
           />
           <SearchInput value={search} onChange={setSearch} placeholder="Search incidents…" className="w-full sm:ml-auto sm:w-56" />
+          {incidents.data && <span className="tnum hidden text-xs text-faint md:inline">{visible.length} shown</span>}
         </Toolbar>
 
         {incidents.loading && !incidents.data ? (
@@ -120,42 +120,25 @@ export function IncidentsPage() {
               const open = incident.status !== 'resolved'
               const duration = (incident.resolvedAt ?? now) - incident.startedAt
               return (
-                <li key={incident.id}>
-                  <div className="group flex items-start gap-3 px-3 py-3 transition-colors hover:bg-surface-2/50">
-                    <span className={`mt-1.5 size-2 shrink-0 rounded-full ${incident.severity === 'critical' ? 'bg-crit' : incident.severity === 'major' ? 'bg-warn' : 'bg-info'} ${open ? 'animate-live' : ''}`} aria-hidden />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <SeverityBadge severity={incident.severity} />
-                        <IncidentStatusBadge status={incident.status} />
-                        <EnvBadge environment={incident.environment} />
-                        <span className="ml-auto tnum text-2xs text-faint">{open ? 'Ongoing' : formatDuration(duration)}</span>
-                      </div>
-                      <p className="mt-1 truncate">
-                        <button
-                          type="button"
-                          onClick={() => openIncident(incident.id)}
-                          className="max-w-full truncate text-left text-[13px] font-medium text-fg hover:text-accent hover:underline"
-                        >
-                          {incident.title}
-                        </button>
-                      </p>
-                      <p className="truncate text-xs text-muted">
-                        <Link to={`/services/${incident.serviceId}`} className="hover:underline">{incident.serviceName}</Link>
-                        {' · started '}
-                        {formatTimestamp(incident.startedAt, settings, now)}
-                        {open && ` · ${formatDuration(now - incident.startedAt)} open`}
-                      </p>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => openIncident(incident.id)}
-                      title="Open details"
-                      aria-label={`Open ${incident.title}`}
-                    >
-                      <ChevronRight />
-                    </Button>
+                <li key={incident.id} className="px-4 py-3 transition-colors hover:bg-surface-2/50">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <SeverityBadge severity={incident.severity} />
+                    <IncidentStatusBadge status={incident.status} />
+                    <EnvBadge environment={incident.environment} />
+                    <span className="tnum ml-auto text-2xs text-faint">{open ? `${formatDuration(duration)} so far` : formatDuration(duration)}</span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => openIncident(incident.id)}
+                    className="mt-1.5 block max-w-full truncate text-left text-[13px] font-medium text-fg hover:text-accent hover:underline"
+                  >
+                    {incident.title}
+                  </button>
+                  <p className="mt-0.5 truncate text-2xs text-faint">
+                    <Link to={`/services/${incident.serviceId}`} className="hover:text-fg hover:underline">{incident.serviceName}</Link>
+                    {' · started '}
+                    {formatTimestamp(incident.startedAt, settings, now)}
+                  </p>
                 </li>
               )
             })}

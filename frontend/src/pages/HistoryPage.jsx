@@ -12,7 +12,7 @@ import { TimezoneNote } from '../components/ui/TimezoneNote.jsx'
 import { useHistory } from '../features/history/api.js'
 import { useServices } from '../features/services/api.js'
 import { useSettings } from '../features/settings/api.js'
-import { formatMs, formatTimestamp } from '../lib/format.js'
+import { formatDate, formatMs } from '../lib/format.js'
 import { MONITORING_METHOD_LABEL } from '../lib/constants.js'
 
 const RANGE_OPTIONS = [
@@ -61,12 +61,11 @@ export function HistoryPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        breadcrumbs={[{ label: 'Beacon', to: '/' }, { label: 'History' }]}
         title="Monitoring history"
         description="Individual health checks recorded across all monitored endpoints."
       />
 
-      <Panel bodyClassName="" title="Checks" actions={<span className="tnum text-xs text-faint">{query.data ? `${query.data.total.toLocaleString()} checks` : '…'}</span>}>
+      <Panel bodyClassName="">
         <Toolbar className="border-b border-line">
           <SegmentedControl label="Time range" value={range} onChange={(v) => { setRange(v); setPage(1) }} options={RANGE_OPTIONS} size="sm" />
           <FilterSelect
@@ -86,13 +85,15 @@ export function HistoryPage() {
               { value: 'down', label: 'Down' },
             ]}
           />
+          <span className="tnum ml-auto hidden text-xs text-faint sm:inline">
+            {query.data ? `${query.data.total.toLocaleString()} checks` : '…'}
+          </span>
           <FilterSelect
             label="Rows"
             allLabel={null}
             value={pageSize}
             onChange={(v) => { setPageSize(Number(v)); setPage(1) }}
             options={PAGE_SIZES.map((n) => ({ value: n, label: `${n} per page` }))}
-            className="ml-auto"
           />
         </Toolbar>
 
@@ -124,7 +125,7 @@ export function HistoryPage() {
               <tbody>
                 {rows.map((row) => (
                   <tr key={row.id}>
-                    <Td><span className="tnum whitespace-nowrap text-xs text-muted">{formatTimestamp(row.timestamp, { ...settings, timestamps: 'absolute' })}</span></Td>
+                    <Td><span className="tnum whitespace-nowrap text-xs text-muted">{formatDate(row.timestamp, { hour12: settings.timeFormat === '12h', withSeconds: true })}</span></Td>
                     <Td><span className="truncate text-[13px] text-fg">{row.serviceName}</span></Td>
                     <Td><span className="text-xs capitalize text-muted">{row.environment}</span></Td>
                     <Td><span className="text-xs text-muted">{MONITORING_METHOD_LABEL[row.method]}</span></Td>
