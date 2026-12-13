@@ -25,7 +25,7 @@ export function UptimeChart({ data, height = 200, slo = 99.9 }) {
             axisLine={false}
             minTickGap={36}
           />
-          <YAxis domain={[Math.max(0, min), 100]} tickFormatter={(v) => `${v.toFixed(0)}`} tickLine={false} axisLine={false} width={44} />
+          <YAxis domain={[Math.max(0, min), 100]} tickFormatter={(v) => v.toFixed(1)} tickLine={false} axisLine={false} width={52} />
           <Tooltip
             content={
               <ChartTooltip

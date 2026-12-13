@@ -22,7 +22,7 @@ export function ResponseTimeChart({ data, range = '24h', height = 240 }) {
   return (
     <div style={{ height }} role="img" aria-label="Response time over time (average and p95)">
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+        <AreaChart data={data} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
           <defs>
             <linearGradient id="resp-avg" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={CHART_COLORS.accent} stopOpacity={0.28} />
@@ -36,8 +36,8 @@ export function ResponseTimeChart({ data, range = '24h', height = 240 }) {
             content={<ChartTooltip labelFormatter={fullTime} formatter={(v) => formatMs(v)} />}
             cursor={{ stroke: 'var(--line-strong)', strokeDasharray: '3 3' }}
           />
-          <Area type="monotone" dataKey="p95" name="p95" stroke={CHART_COLORS.warn} strokeWidth={1.25} fill="none" dot={false} strokeDasharray="4 3" />
-          <Area type="monotone" dataKey="avg" name="Average" stroke={CHART_COLORS.accent} strokeWidth={1.75} fill="url(#resp-avg)" dot={false} />
+          <Area type="monotone" dataKey="p95" name="p95" stroke={CHART_COLORS.warn} strokeWidth={1.25} fill="none" dot={false} strokeDasharray="4 3" isAnimationActive={false} />
+          <Area type="monotone" dataKey="avg" name="Average" stroke={CHART_COLORS.accent} strokeWidth={1.75} fill="url(#resp-avg)" dot={false} isAnimationActive={false} />
         </AreaChart>
       </ResponsiveContainer>
     </div>

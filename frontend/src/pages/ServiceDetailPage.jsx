@@ -108,11 +108,11 @@ export function ServiceDetailPage() {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard label="Current response" value={formatMs(service.currentResponseTimeMs)} detail={`Timeout ${formatMs(service.timeoutMs)}`} tone={service.status === 'degraded' ? 'warn' : 'default'} />
         <MetricCard label="Average (30d)" value={formatMs(service.avgResponseTimeMs)} detail={`Checked every ${intervalMinutes} min`} />
-        <MetricCard label="Uptime (30d)" value={formatPercent(service.uptime30d)} tone={service.uptime30d !== null && service.uptime30d < 99 ? 'warn' : 'ok'} detail="Weighted degraded = 35%" />
-        <MetricCard label="Open incidents" value={openIncidents.length} tone={openIncidents.some((i) => i.severity === 'critical') ? 'crit' : openIncidents.length ? 'warn' : 'ok'} detail={openIncidents.length ? 'Requires attention' : 'None in progress'} />
+        <MetricCard label="Uptime (30d)" value={formatPercent(service.uptime30d)} tone={service.uptime30d !== null && service.uptime30d < 99 ? 'warn' : 'default'} detail="Weighted degraded = 35%" />
+        <MetricCard label="Open incidents" value={openIncidents.length} tone={openIncidents.some((i) => i.severity === 'critical') ? 'crit' : openIncidents.length ? 'warn' : 'default'} detail={openIncidents.length ? 'Requires attention' : 'None in progress'} />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 xl:grid-cols-3">
         <Panel
           className="xl:col-span-2"
           title="Response time"
