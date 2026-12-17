@@ -4,6 +4,7 @@ import { OverviewPage } from '../pages/OverviewPage.jsx'
 import { ServicesPage } from '../pages/ServicesPage.jsx'
 import { ServiceDetailPage } from '../pages/ServiceDetailPage.jsx'
 import { IncidentsPage } from '../pages/IncidentsPage.jsx'
+import { BugsPage } from '../pages/BugsPage.jsx'
 import { HistoryPage } from '../pages/HistoryPage.jsx'
 import { EnvironmentsPage } from '../pages/EnvironmentsPage.jsx'
 import { SettingsPage } from '../pages/SettingsPage.jsx'
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
       { path: 'services/new', element: <ServicesPage createOnLoad /> },
       { path: 'services/:id', element: <ServiceDetailPage /> },
       { path: 'incidents', element: <IncidentsPage /> },
+      { path: 'bugs', element: <BugsPage /> },
       { path: 'history', element: <HistoryPage /> },
       { path: 'environments', element: <EnvironmentsPage /> },
       { path: 'settings', element: <SettingsPage /> },

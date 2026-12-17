@@ -8,6 +8,7 @@ const NAV = [
   { to: '/', label: 'Overview', end: true },
   { to: '/services', label: 'Services' },
   { to: '/incidents', label: 'Incidents' },
+  { to: '/bugs', label: 'Bugs' },
   { to: '/history', label: 'History' },
   { to: '/environments', label: 'Environments' },
 ]
@@ -17,7 +18,7 @@ const FOOTER_NAV = [{ to: '/settings', label: 'Settings' }]
 // preference only applies once there is room for it.
 const WIDE = '(min-width: 1280px)'
 
-function NavItem({ item, collapsed, onNavigate, badge }) {
+function NavItem({ item, collapsed, onNavigate, badge, badgeTone = 'crit' }) {
   return (
     <NavLink
       to={item.to}
@@ -40,10 +41,11 @@ function NavItem({ item, collapsed, onNavigate, badge }) {
           {badge > 0 && (
             <span
               className={cn(
-                'tnum rounded-full bg-crit/15 px-1.5 text-2xs font-semibold leading-4 text-crit',
+                'tnum rounded-full px-1.5 text-2xs font-semibold leading-4',
+                badgeTone === 'info' ? 'bg-info/15 text-info' : 'bg-crit/15 text-crit',
                 collapsed && 'absolute -right-1 -top-1 px-1',
               )}
-              aria-label={`${badge} active`}
+              aria-label={`${badge} ${badgeTone === 'info' ? 'open bugs' : 'active'}`}
             >
               {badge > 99 ? '99+' : badge}
             </span>
@@ -54,7 +56,7 @@ function NavItem({ item, collapsed, onNavigate, badge }) {
   )
 }
 
-export function Sidebar({ activeIncidents = 0, mobileOpen, onCloseMobile }) {
+export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onCloseMobile }) {
   const { settings, update } = useSettings()
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
 
@@ -104,7 +106,8 @@ export function Sidebar({ activeIncidents = 0, mobileOpen, onCloseMobile }) {
             item={item}
             collapsed={rail}
             onNavigate={onCloseMobile}
-            badge={item.to === '/incidents' ? activeIncidents : 0}
+            badge={item.to === '/incidents' ? activeIncidents : item.to === '/bugs' ? openBugs : 0}
+            badgeTone={item.to === '/bugs' ? 'info' : 'crit'}
           />
         ))}
       </nav>
