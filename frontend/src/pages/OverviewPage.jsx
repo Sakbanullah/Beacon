@@ -8,6 +8,7 @@ import { MetricCard } from '../components/ui/MetricCard.jsx'
 import { SegmentedControl } from '../components/ui/Form.jsx'
 import { IncidentStatusBadge, SeverityBadge } from '../components/ui/Badge.jsx'
 import { ErrorState, Skeleton } from '../components/ui/States.jsx'
+import { cn } from '../components/ui/cn.js'
 import { ResponseTimeChart } from '../components/charts/ResponseTimeChart.jsx'
 import { UptimeChart } from '../components/charts/UptimeChart.jsx'
 import { ServicesAttention } from '../features/dashboard/ServicesAttention.jsx'
@@ -109,26 +110,30 @@ function OverviewSkeleton() {
     <div className="space-y-5" aria-busy="true" aria-label="Loading overview">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="card flex min-h-[104px] flex-col justify-between gap-3 p-3.5">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="h-6 w-14" />
-            <Skeleton className="h-2.5 w-24" />
+          <div key={i} className="card flex min-h-[104px] flex-col justify-between gap-2 px-3.5 py-3.5">
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="h-[26px] w-16" />
+            <Skeleton className="h-3 w-32" />
           </div>
         ))}
       </div>
-      <div className="card h-40 p-4">
-        <Skeleton className="h-3 w-32" />
-        <Skeleton className="mt-4 h-24 w-full" />
-      </div>
       <div className="grid gap-4 xl:grid-cols-3">
-        <div className="card h-72 p-4 xl:col-span-2">
-          <Skeleton className="h-3 w-32" />
-          <Skeleton className="mt-4 h-52 w-full" />
-        </div>
-        <div className="card h-72 p-4">
-          <Skeleton className="h-3 w-24" />
-          <Skeleton className="mt-4 h-52 w-full" />
-        </div>
+        {[
+          { label: 'Response time', span: 'xl:col-span-2' },
+          { label: 'Uptime', span: '' },
+        ].map(({ label, span }) => (
+          <div key={label} className={cn('card', span)}>
+            <div className="surface-header">
+              <div className="min-w-0 space-y-1">
+                <Skeleton className="h-3 w-28" />
+                <Skeleton className="h-2.5 w-48" />
+              </div>
+            </div>
+            <div className="px-2 pb-3 pt-4">
+              <Skeleton className="h-[232px] w-full" />
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   )
