@@ -213,12 +213,15 @@
   }
   .skeleton::after {
     content: '';
-    @apply absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/5 to-transparent;
+    @apply absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent;
     animation: shimmer 1.6s infinite;
   }
 }
 
 @keyframes shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
   100% {
     transform: translateX(100%);
   }
