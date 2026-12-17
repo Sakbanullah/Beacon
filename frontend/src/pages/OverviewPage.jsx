@@ -6,13 +6,14 @@ import { Panel } from '../components/ui/Card.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { MetricCard } from '../components/ui/MetricCard.jsx'
 import { SegmentedControl } from '../components/ui/Form.jsx'
-import { IncidentStatusBadge, SeverityBadge } from '../components/ui/Badge.jsx'
+import { IncidentStatusBadge, SeverityBadge, BugStatusBadge } from '../components/ui/Badge.jsx'
 import { ErrorState, Skeleton } from '../components/ui/States.jsx'
 import { cn } from '../components/ui/cn.js'
 import { ResponseTimeChart } from '../components/charts/ResponseTimeChart.jsx'
 import { UptimeChart } from '../components/charts/UptimeChart.jsx'
 import { ServicesAttention } from '../features/dashboard/ServicesAttention.jsx'
 import { useDashboardMetrics } from '../features/dashboard/api.js'
+import { useBugs, useBugsChanged } from '../features/bugs/api.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
 import { ENVIRONMENT_LABEL, RANGES, RANGE_LABEL } from '../lib/constants.js'
@@ -105,6 +106,40 @@ function ActiveIncidents({ incidents, settings, now }) {
   )
 }
 
+function OpenBugs({ bugs, settings, now }) {
+  if (!bugs.length) return null
+  return (
+    <Panel
+      title={bugs.length === 1 ? 'Open bug' : 'Open bugs'}
+      description={`${bugs.length} waiting on you`}
+      actions={
+        <Link to="/bugs" className="text-xs text-muted hover:text-fg">
+          All bugs
+        </Link>
+      }
+    >
+      <ul className="divide-y divide-line">
+        {bugs.slice(0, 3).map((bug) => (
+          <li key={bug.id}>
+            <Link
+              to="/bugs"
+              className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-2/50"
+            >
+              <BugStatusBadge status={bug.status} className="mt-0.5 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-medium text-fg">{bug.title}</p>
+                <p className="truncate text-2xs text-faint">
+                  {bug.project} · updated {formatTimestamp(bug.updatedAt, settings, now)}
+                </p>
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+}
+
 function OverviewSkeleton() {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Loading overview">
@@ -116,6 +151,25 @@ function OverviewSkeleton() {
             <Skeleton className="h-3 w-32" />
           </div>
         ))}
+      </div>
+      <div className="card">
+        <div className="surface-header">
+          <div className="min-w-0 space-y-1">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-2.5 w-32" />
+          </div>
+        </div>
+        <div className="divide-y divide-line/70">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="flex items-start gap-3 px-4 py-3">
+              <Skeleton className="h-4 w-16 shrink-0 rounded-full" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-3 w-3/5" />
+                <Skeleton className="h-2.5 w-2/5" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="grid gap-4 xl:grid-cols-3">
         {[
@@ -145,7 +199,10 @@ export function OverviewPage() {
   const [now] = useState(() => Date.now())
   const hours = RANGES[range] ?? 24
   const metrics = useDashboardMetrics(hours)
+  const bugs = useBugs()
   const m = metrics.data
+
+  useBugsChanged(bugs.reload)
 
   const refresh = () => metrics.reload()
   const changeRange = (value) => {
@@ -155,6 +212,7 @@ export function OverviewPage() {
 
   const active = (m?.recentIncidents ?? []).filter((i) => i.status !== 'resolved')
   const attention = (m?.services ?? []).filter((s) => s.status === 'down' || s.status === 'degraded')
+  const openBugs = (bugs.data ?? []).filter((b) => b.status !== 'resolved')
 
   return (
     <div className="space-y-5">
@@ -176,12 +234,13 @@ export function OverviewPage() {
         <Panel>
           <ErrorState title="Could not load the dashboard" error={metrics.error} onRetry={refresh} />
         </Panel>
-      ) : !m ? (
+      ) : !m || (bugs.loading && !bugs.data) ? (
         <OverviewSkeleton />
       ) : (
         <>
           <KpiBand metrics={m} />
           <ActiveIncidents incidents={active} settings={settings} now={now} />
+          <OpenBugs bugs={openBugs} settings={settings} now={now} />
 
           <div className="grid gap-4 xl:grid-cols-3">
             <Panel
