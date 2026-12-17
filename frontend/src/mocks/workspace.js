@@ -11,7 +11,7 @@
  *  - beacon.services seed overrides + user-created services + incident overrides
  *  - beacon.activity append-only log of user actions (events feed)
  */
-import { DATASET_VERSION, SEED_SERVICES } from './seed.js'
+import { DATASET_VERSION, SEED_SERVICES, SEED_BUGS } from './seed.js'
 import {
   deriveChecks,
   deriveIncidents,
@@ -23,10 +23,10 @@ import {
   serviceIntervalMinutes,
 } from './derive.js'
 import { hashString } from '../lib/random.js'
-import { validateService } from '../lib/validation.js'
+import { validateService, validateBug, validateBugNote } from '../lib/validation.js'
 import { HOUR, DAY, ENVIRONMENTS } from '../lib/constants.js'
 
-const KEYS = { meta: 'beacon.meta', services: 'beacon.services', activity: 'beacon.activity' }
+const KEYS = { meta: 'beacon.meta', services: 'beacon.services', activity: 'beacon.activity', bugs: 'beacon.bugs' }
 
 function read(store, key, fallback) {
   try {
@@ -93,6 +93,7 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
     write(store, KEYS.meta, meta)
     store.removeItem?.(KEYS.services)
     store.removeItem?.(KEYS.activity)
+    store.removeItem?.(KEYS.bugs)
   }
 
   const saved = read(store, KEYS.services, null) ?? { overrides: {}, custom: [] }
@@ -100,6 +101,38 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
   saved.custom ??= []
   let activity = read(store, KEYS.activity, [])
   if (!Array.isArray(activity)) activity = []
+
+  let bugs = read(store, KEYS.bugs, null)
+  if (!Array.isArray(bugs)) {
+    bugs = SEED_BUGS.map((seed) => ({
+      ...seed,
+      createdAt: meta.anchor - seed.createdAtOffsetDays * DAY,
+      updatedAt: meta.anchor - seed.createdAtOffsetDays * DAY,
+      notes: (seed.notes ?? []).map((n) => ({
+        id: n.id,
+        body: n.body,
+        createdAt: meta.anchor - n.createdAtOffsetDays * DAY,
+      })),
+    }))
+  }
+
+  function persistBugs() {
+    write(store, KEYS.bugs, bugs)
+  }
+
+  /** Public shape of a bug — no seed-only offset fields. */
+  function toPublicBug(bug) {
+    return {
+      id: bug.id,
+      project: bug.project,
+      title: bug.title,
+      description: bug.description,
+      status: bug.status,
+      createdAt: bug.createdAt,
+      updatedAt: bug.updatedAt,
+      notes: [...(bug.notes ?? [])],
+    }
+  }
 
   const clock = () => (latency === null ? Date.now() : seedNow ?? Date.now())
 
@@ -684,6 +717,107 @@ export function createWorkspace(store, { seedNow = null, latency = null } = {}) 
           ),
         }
       })
+    },
+
+
+    // ── personal bug log ───────────────────────────────────────────────────
+    listBugs(query = {}) {
+      let list = [...bugs]
+      const text = query.search?.trim().toLowerCase()
+      if (text) {
+        list = list.filter((b) =>
+          [b.project, b.title, b.description, ...(b.notes ?? []).map((n) => n.body)]
+            .some((v) => String(v).toLowerCase().includes(text)),
+        )
+      }
+      if (query.status) list = list.filter((b) => b.status === query.status)
+      if (query.project) list = list.filter((b) => b.project === query.project)
+      if (query.sort) {
+        const getters = {
+          project: (b) => b.project.toLowerCase(),
+          title: (b) => b.title.toLowerCase(),
+          status: (b) => b.status,
+          createdAt: (b) => b.createdAt,
+          updatedAt: (b) => b.updatedAt,
+        }
+        const get = getters[query.sort] ?? getters.updatedAt
+        const dir = query.order === 'desc' ? -1 : 1
+        list.sort((a, b) => (get(a) > get(b) ? dir : get(a) < get(b) ? -dir : 0))
+      } else {
+        list.sort((a, b) => b.updatedAt - a.updatedAt)
+      }
+      return list.map(toPublicBug)
+    },
+
+    getBug(id) {
+      const bug = bugs.find((b) => b.id === id)
+      return bug ? toPublicBug(bug) : null
+    },
+
+    createBug(input) {
+      const { valid, errors, value } = validateBug(input)
+      if (!valid) return { errors }
+      const now = clock()
+      const bug = {
+        id: `bug-${crypto.randomUUID?.() ?? `${now.toString(36)}-${Math.floor(performance.now())}`}`,
+        ...value,
+        createdAt: now,
+        updatedAt: now,
+        notes: [],
+      }
+      bugs.unshift(bug)
+      persistBugs()
+      log('created', `Bug logged for ${bug.project}: ${bug.title}`, { bugId: bug.id, project: bug.project })
+      return { bug: toPublicBug(bug) }
+    },
+
+    updateBug(id, input) {
+      const bug = bugs.find((b) => b.id === id)
+      if (!bug) return null
+      const { valid, errors, value } = validateBug(input)
+      if (!valid) return { errors }
+      Object.assign(bug, value, { updatedAt: clock() })
+      persistBugs()
+      log('updated', `Bug updated: ${bug.title}`, { bugId: bug.id, project: bug.project })
+      return { bug: toPublicBug(bug) }
+    },
+
+    setBugStatus(id, status) {
+      const bug = bugs.find((b) => b.id === id)
+      if (!bug) return null
+      const { valid, value } = validateBug({ ...bug, status })
+      if (!valid) return null
+      bug.status = value.status
+      bug.updatedAt = clock()
+      persistBugs()
+      log('updated', `Bug ${bug.status}: ${bug.title}`, { bugId: bug.id, project: bug.project })
+      return toPublicBug(bug)
+    },
+
+    addBugNote(id, input) {
+      const bug = bugs.find((b) => b.id === id)
+      if (!bug) return null
+      const { valid, errors, value } = validateBugNote(input)
+      if (!valid) return { errors }
+      const note = {
+        id: `note-${crypto.randomUUID?.() ?? `${clock().toString(36)}-${Math.floor(performance.now())}`}`,
+        body: value.body,
+        createdAt: clock(),
+      }
+      bug.notes.push(note)
+      bug.updatedAt = note.createdAt
+      persistBugs()
+      log('updated', `Note added to bug: ${bug.title}`, { bugId: bug.id, project: bug.project })
+      return { bug: toPublicBug(bug) }
+    },
+
+    deleteBug(id) {
+      const index = bugs.findIndex((b) => b.id === id)
+      if (index === -1) return false
+      const [removed] = bugs.splice(index, 1)
+      persistBugs()
+      log('deleted', `Bug deleted: ${removed.title}`, { bugId: id, project: removed.project })
+      return true
     },
 
 

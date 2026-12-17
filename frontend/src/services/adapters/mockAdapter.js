@@ -45,6 +45,13 @@ export const mockAdapter = {
   getMetrics: (query) => ws().metrics(query),
   getEnvironments: () => ws().environments(),
   getEvents: (limit) => ws().getEvents(limit),
+  listBugs: (query) => ws().listBugs(query),
+  getBug: (id) => ws().getBug(id),
+  createBug: (input) => ws().createBug(input),
+  updateBug: (id, input) => ws().updateBug(id, input),
+  setBugStatus: (id, status) => ws().setBugStatus(id, status),
+  addBugNote: (id, input) => ws().addBugNote(id, input),
+  deleteBug: (id) => ws().deleteBug(id),
   // Demo reset must drop the in-memory workspace too; otherwise the singleton
   // keeps serving the pre-reset data until the page is reloaded.
   resetDemo: () => {

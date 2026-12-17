@@ -26,6 +26,24 @@ export const INCIDENT_STATUS_LABEL = {
   resolved: 'Resolved',
 }
 
+export const BUG_STATUSES = ['open', 'in_progress', 'resolved']
+
+export const BUG_STATUS_LABEL = {
+  open: 'Open',
+  in_progress: 'In progress',
+  resolved: 'Resolved',
+}
+
+// Projects tracked in the bug log. Kept in sync with the services Beacon monitors.
+export const BUG_PROJECTS = [
+  'TryoutSim',
+  'AgroLedger',
+  'Raccoon Coffee',
+  'Portfolio Canvas',
+  'Career-OPS',
+  'Gawe',
+]
+
 export const ENVIRONMENTS = ['production', 'staging', 'development']
 
 // CSS custom-property names consumed by <Sparkline tone={...}> and charts.

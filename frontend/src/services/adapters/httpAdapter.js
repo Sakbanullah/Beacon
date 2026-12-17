@@ -19,6 +19,13 @@
  *   GET    /api/metrics?hours
  *   GET    /api/environments
  *   GET    /api/events?limit
+ *   GET    /api/bugs
+ *   GET    /api/bugs/:id
+ *   POST   /api/bugs
+ *   PUT    /api/bugs/:id
+ *   PATCH  /api/bugs/:id/status
+ *   POST   /api/bugs/:id/notes
+ *   DELETE /api/bugs/:id
  */
 import { ApiError } from '../api.js'
 
@@ -85,4 +92,14 @@ export const httpAdapter = {
   getEnvironments: () => request('/environments'),
   getEvents: (limit) => request(`/events${qs({ limit })}`),
   resetDemo: () => Promise.resolve(null),
+  // Frontend-only phase: the bug log is served by the mock adapter. These
+  // stubs keep the HTTP adapter shape complete without touching a backend;
+  // they are replaced when the Go API exposes the endpoints documented above.
+  listBugs: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
+  getBug: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
+  createBug: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
+  updateBug: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
+  setBugStatus: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
+  addBugNote: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
+  deleteBug: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
 }

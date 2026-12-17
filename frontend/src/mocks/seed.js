@@ -314,3 +314,59 @@ export const DEFAULT_GAWE_DETAIL = {
   scope: 'Elevated error rate on the staging environment.',
   message: 'Elevated 5xx rate',
 }
+
+/**
+ * Seed bugs for the personal bug log. Timestamps are derived in workspace.js
+ * from the same pinned anchor as services/incidents, so reloads stay identical.
+ */
+export const SEED_BUGS = [
+  {
+    id: 'bug-seed-1',
+    project: 'TryoutSim',
+    title: 'Hasil ujian tidak tersimpan saat sesi melewati batas waktu',
+    description: 'Saat timer habis, jawaban terakhir belum ter-submit sebelum redirect. Perlu auto-save 5 detik sebelum expired.',
+    status: 'open',
+    createdAtOffsetDays: 0.12,
+    notes: [],
+  },
+  {
+    id: 'bug-seed-2',
+    project: 'AgroLedger',
+    title: 'Grafik panen menampilkan bulan duplikat',
+    description: 'Filter rentang 30 hari menghasilkan dua entri bulan yang sama pada sumbu x.',
+    status: 'in_progress',
+    createdAtOffsetDays: 1.5,
+    notes: [
+      { id: 'note-seed-1', body: 'Bug hanya muncul jika rentang melintasi akhir bulan.', createdAtOffsetDays: 1.1 },
+    ],
+  },
+  {
+    id: 'bug-seed-3',
+    project: 'Raccoon Coffee',
+    title: 'Keranjang kosong setelah refresh halaman checkout',
+    description: 'State keranjang tidak dipersistenkan; pelanggan harus menambah item lagi setelah reload.',
+    status: 'open',
+    createdAtOffsetDays: 2.3,
+    notes: [],
+  },
+  {
+    id: 'bug-seed-4',
+    project: 'Career-OPS',
+    title: 'Tombol export CV menghasilkan file kosong',
+    description: 'Endpoint export mengembalikan 200 dengan body PDF 0 byte untuk profil tanpa foto.',
+    status: 'resolved',
+    createdAtOffsetDays: 4.2,
+    notes: [
+      { id: 'note-seed-2', body: 'Fixed: fallback placeholder image ditambahkan.', createdAtOffsetDays: 3.0 },
+    ],
+  },
+  {
+    id: 'bug-seed-5',
+    project: 'Gawe',
+    title: 'Notifikasi lowongan tidak muncul di staging',
+    description: 'Worker mengirim event tetapi UI staging tidak subscribe ke channel yang benar.',
+    status: 'open',
+    createdAtOffsetDays: 0.6,
+    notes: [],
+  },
+]

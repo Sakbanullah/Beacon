@@ -2,7 +2,7 @@
  * Pure validation helpers. Used by the mock adapter (authoritative) and by the
  * service form (immediate feedback). Never touches the DOM.
  */
-import { MONITORING_METHODS, ENVIRONMENTS } from './constants.js'
+import { MONITORING_METHODS, ENVIRONMENTS, BUG_STATUSES } from './constants.js'
 
 export const LIMITS = {
   name: { min: 2, max: 60 },
@@ -152,4 +152,50 @@ export function slugify(name) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, LIMITS.slug.max)
+}
+
+const BUG_LIMITS = {
+  project: { min: 2, max: 60 },
+  title: { min: 3, max: 100 },
+  description: { max: 1000 },
+  note: { min: 1, max: 1000 },
+}
+
+/**
+ * Validate a bug payload. `projects` is the allowed project list (the free-form
+ * field is still accepted when it is not in the list, but the form uses the
+ * list for the dropdown).
+ * @returns {{ valid: boolean, errors: Record<string,string>, value: object }}
+ */
+export function validateBug(input) {
+  const errors = {}
+  const value = {
+    project: String(input?.project ?? '').trim(),
+    title: String(input?.title ?? '').trim(),
+    description: String(input?.description ?? '').trim(),
+    status: BUG_STATUSES.includes(input?.status) ? input.status : 'open',
+  }
+
+  errors.project = requireString(value.project, 'Project', BUG_LIMITS.project)
+  errors.title = requireString(value.title, 'Title', BUG_LIMITS.title)
+  if (!requireString(value.title, 'Title', BUG_LIMITS.title) && value.title.length < BUG_LIMITS.title.min) {
+    errors.title = `Title must be at least ${BUG_LIMITS.title.min} characters.`
+  }
+  if (value.description.length > BUG_LIMITS.description.max) {
+    errors.description = `Description must be at most ${BUG_LIMITS.description.max} characters.`
+  }
+  if (!BUG_STATUSES.includes(value.status)) errors.status = 'Choose a valid status.'
+
+  for (const k of Object.keys(errors)) if (!errors[k]) delete errors[k]
+  return { valid: Object.keys(errors).length === 0, errors, value }
+}
+
+/** Validate a timeline note body. */
+export function validateBugNote(input) {
+  const body = String(input?.body ?? '').trim()
+  if (!body) return { valid: false, errors: { body: 'Note cannot be empty.' }, value: { body } }
+  if (body.length > BUG_LIMITS.note.max) {
+    return { valid: false, errors: { body: `Note must be at most ${BUG_LIMITS.note.max} characters.` }, value: { body } }
+  }
+  return { valid: true, errors: {}, value: { body } }
 }
