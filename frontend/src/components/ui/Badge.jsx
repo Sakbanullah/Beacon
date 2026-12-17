@@ -4,6 +4,7 @@ import {
   SEVERITY_LABEL,
   ENVIRONMENT_LABEL,
   INCIDENT_STATUS_LABEL,
+  BUG_STATUS_LABEL,
 } from '../../lib/constants.js'
 
 const STATUS_STYLE = {
@@ -27,6 +28,12 @@ const INCIDENT_STYLE = {
   resolved: 'text-ok border-ok/30 bg-ok/10',
 }
 
+const BUG_STYLE = {
+  open: 'text-crit border-crit/40 bg-crit/10',
+  in_progress: 'text-warn border-warn/40 bg-warn/10',
+  resolved: 'text-ok border-ok/30 bg-ok/10',
+}
+
 const DOT = {
   operational: 'bg-ok',
   degraded: 'bg-warn',
@@ -37,6 +44,21 @@ const DOT = {
   major: 'bg-warn',
   minor: 'bg-info',
   warning: 'bg-idle',
+}
+
+export function BugStatusBadge({ status, className }) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border px-1.5 py-0.5 text-2xs font-medium',
+        BUG_STYLE[status] ?? BUG_STYLE.open,
+        className,
+      )}
+    >
+      <span aria-hidden className={cn('size-1.5 rounded-full', status === 'resolved' ? 'bg-ok' : status === 'in_progress' ? 'bg-warn' : 'bg-crit')} />
+      {BUG_STATUS_LABEL[status] ?? status}
+    </span>
+  )
 }
 
 const HEAVY_STATUS = { 4: 'operational', 3: 'degraded', 2: 'down' }
