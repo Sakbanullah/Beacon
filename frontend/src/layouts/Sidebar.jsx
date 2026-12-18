@@ -71,9 +71,9 @@ function NavItem({ item, collapsed, onNavigate, badge, badgeTone = 'crit' }) {
 
 export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onCloseMobile }) {
   const { settings, update } = useSettings()
-  const { status, logout, adapter } = useAuth()
+  const { status, logout } = useAuth()
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
-  const dataModeLabel = adapter === 'http' ? 'Live API · HTTP adapter' : 'Demo data · mock adapter'
+  const dataModeLabel = 'Live API · HTTP adapter'
 
   useEffect(() => {
     const query = window.matchMedia(WIDE)
@@ -128,7 +128,7 @@ export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onClose
         {FOOTER_NAV.map((item) => (
           <NavItem key={item.to} item={item} collapsed={rail} onNavigate={onCloseMobile} />
         ))}
-        {adapter === 'http' && status === 'authenticated' && (
+        {status === 'authenticated' && (
           <button
             type="button"
             onClick={logout}

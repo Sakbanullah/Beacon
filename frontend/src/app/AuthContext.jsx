@@ -1,11 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { authService } from '../services/authService.js'
 
 const AuthContext = createContext(null)
 
 const RECHECK_MS = 60_000
-const HTTP_ADAPTER = import.meta.env?.VITE_DATA_ADAPTER === 'http'
-const MOCK_SESSION = Object.freeze({ authenticated: true, source: 'mock' })
 
 function expireSession(setSession, setStatus, setError, clearExpiryTimer, message = 'Your session has expired. Please sign in again.') {
   clearExpiryTimer()
@@ -15,8 +14,9 @@ function expireSession(setSession, setStatus, setError, clearExpiryTimer, messag
 }
 
 export function AuthProvider({ children }) {
-  const [status, setStatus] = useState(HTTP_ADAPTER ? 'loading' : 'authenticated')
-  const [session, setSession] = useState(HTTP_ADAPTER ? null : MOCK_SESSION)
+  const queryClient = useQueryClient()
+  const [status, setStatus] = useState('loading')
+  const [session, setSession] = useState(null)
   const [error, setError] = useState(null)
   const expiryTimer = useRef(null)
 
@@ -30,10 +30,11 @@ export function AuthProvider({ children }) {
     if (!value?.expiresAt) return
     expiryTimer.current = setInterval(() => {
       if (Date.parse(value.expiresAt) <= Date.now()) {
+        queryClient.clear()
         expireSession(setSession, setStatus, setError, clearExpiryTimer)
       }
     }, RECHECK_MS)
-  }, [clearExpiryTimer])
+  }, [clearExpiryTimer, queryClient])
 
   const refresh = useCallback(async () => {
     try {
@@ -47,15 +48,15 @@ export function AuthProvider({ children }) {
       return nextSession
     } catch (err) {
       clearExpiryTimer()
+      queryClient.clear()
       setSession(null)
       setStatus('unauthenticated')
       setError(err)
       return null
     }
-  }, [clearExpiryTimer, startExpiryTimer])
+  }, [clearExpiryTimer, queryClient, startExpiryTimer])
 
   useEffect(() => {
-    if (!HTTP_ADAPTER) return undefined
     let active = true
     refresh().then((value) => {
       if (!active) clearExpiryTimer()
@@ -68,10 +69,13 @@ export function AuthProvider({ children }) {
   }, [clearExpiryTimer, refresh])
 
   useEffect(() => {
-    const onExpired = () => expireSession(setSession, setStatus, setError, clearExpiryTimer)
+    const onExpired = () => {
+      queryClient.clear()
+      expireSession(setSession, setStatus, setError, clearExpiryTimer)
+    }
     globalThis.window?.addEventListener('beacon:session-expired', onExpired)
     return () => globalThis.window?.removeEventListener('beacon:session-expired', onExpired)
-  }, [clearExpiryTimer])
+  }, [clearExpiryTimer, queryClient])
 
   const login = useCallback(async (password) => {
     setStatus('loading')
@@ -83,26 +87,32 @@ export function AuthProvider({ children }) {
       return value
     } catch (err) {
       clearExpiryTimer()
+      queryClient.clear()
+      setSession(null)
       setStatus('unauthenticated')
       setError(err)
       throw err
     }
-  }, [clearExpiryTimer, refresh])
+  }, [clearExpiryTimer, queryClient, refresh])
 
   const logout = useCallback(async () => {
     clearExpiryTimer()
+    queryClient.clear()
     setStatus('loading')
     try {
       await authService.logout()
+    } catch {
+      // Local logout must finish even if the backend session/CSRF is already invalid.
     } finally {
+      queryClient.clear()
       setSession(null)
       setStatus('unauthenticated')
       setError(null)
     }
-  }, [clearExpiryTimer])
+  }, [clearExpiryTimer, queryClient])
 
   const value = useMemo(
-    () => ({ status, session, error, login, logout, refresh, adapter: HTTP_ADAPTER ? 'http' : 'mock' }),
+    () => ({ status, session, error, login, logout, refresh, adapter: 'http' }),
     [status, session, error, login, logout, refresh],
   )
 

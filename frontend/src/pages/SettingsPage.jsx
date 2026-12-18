@@ -1,23 +1,17 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Monitor, Moon, RotateCcw, Sun } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { SegmentedControl, Switch } from '../components/ui/Form.jsx'
 import { FilterSelect } from '../components/ui/Controls.jsx'
-import { ConfirmDialog } from '../components/ui/Dialog.jsx'
 import { useToasts } from '../hooks/useToasts.js'
-import { useSettings, settingsMutations } from '../features/settings/api.js'
-import { useAuth } from '../app/AuthContext.jsx'
-import { DEFAULT_SETTINGS, isDefault } from '../lib/settings.js'
+import { useSettings } from '../features/settings/api.js'
+import { isDefault } from '../lib/settings.js'
 
 export function SettingsPage() {
   const { settings, update, reset } = useSettings()
-  const { adapter } = useAuth()
   const toasts = useToasts()
-  const navigate = useNavigate()
-  const [resetOpen, setResetOpen] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const set = async (patch, message) => {
@@ -25,16 +19,13 @@ export function SettingsPage() {
     if (message) toasts.success('Setting saved', message)
   }
 
-  const resetAll = async () => {
+  const restoreDefaults = async () => {
     setBusy(true)
     try {
-      await settingsMutations.resetDemo()
       await reset()
-      toasts.success('Demo data reset', 'Services, incidents and settings were restored to their seed state.')
-      setResetOpen(false)
-      navigate('/')
+      toasts.success('Defaults restored', 'Preferences were restored to their defaults.')
     } catch (error) {
-      toasts.error('Could not reset demo data', error.message)
+      toasts.error('Could not restore defaults', error.message)
     } finally {
       setBusy(false)
     }
@@ -46,7 +37,7 @@ export function SettingsPage() {
         title="Settings"
         description="Preferences are stored locally in this browser and apply to this frontend only."
         actions={
-          <Button variant="ghost" disabled={isDefault(settings)} onClick={() => reset()}>
+          <Button variant="ghost" disabled={isDefault(settings) || busy} onClick={restoreDefaults}>
             <RotateCcw /> Restore defaults
           </Button>
         }
@@ -105,7 +96,6 @@ export function SettingsPage() {
                   { value: 'relative', label: 'Relative' },
                   { value: 'absolute', label: 'Absolute' },
                 ]}
-                size="sm"
               />
             </SettingRow>
           </div>
@@ -168,32 +158,6 @@ export function SettingsPage() {
           </div>
         </Panel>
       </div>
-
-      {adapter === 'mock' && (
-        <Panel className="border-crit/25" title="Demo data" description="This frontend runs on a deterministic mock adapter.">
-          <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="max-w-xl text-[13px] leading-relaxed text-muted">
-              Reset restores the seed services, incidents and every preference to their original state. Services you added, edits,
-              pauses and acknowledgements are discarded.
-            </div>
-            <Button variant="danger" onClick={() => setResetOpen(true)}>
-              <RotateCcw /> Reset demo data
-            </Button>
-          </div>
-        </Panel>
-      )}
-
-      {adapter === 'mock' && (
-        <ConfirmDialog
-          open={resetOpen}
-          title="Reset all demo data?"
-          description={`Every service change, incident acknowledgement and preference will be discarded. Defaults: ${DEFAULT_SETTINGS.theme} theme, ${DEFAULT_SETTINGS.timestamps} timestamps.`}
-          confirmLabel="Reset everything"
-          loading={busy}
-          onConfirm={resetAll}
-          onCancel={() => setResetOpen(false)}
-        />
-      )}
     </div>
   )
 }
