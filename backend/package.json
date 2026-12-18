@@ -10,7 +10,10 @@
     "migrate": "node scripts/migrate.js up",
     "migrate:down": "node scripts/migrate.js down",
     "check:db": "node scripts/checkDb.js",
-    "test:supabase": "node test-supabase.js"
+    "test:supabase": "node test-supabase.js",
+    "migrate:security": "node scripts/migrateSecurity.js",
+    "agent:create": "node scripts/manageAgent.js --create",
+    "agent:revoke": "node scripts/manageAgent.js --revoke"
   },
   "keywords": [],
   "author": "",
