@@ -9,13 +9,20 @@ function parseList(value) {
 function normalize(address) {
   if (!address) return ''
   const value = String(address).trim().replace(/^\[/, '').replace(/\]$/, '')
-  return value.startsWith('::ffff:') ? value.slice(7) : value
+  if (value.startsWith('::ffff:')) return value.slice(7)
+  return value
+}
+
+function isLoopbackAddress(address) {
+  const value = normalize(address)
+  return value === '127.0.0.1' || value === '::1' || value === 'localhost'
 }
 
 function trustedProxyAddresses(req, config) {
   const socketAddress = normalize(req?.socket?.remoteAddress)
   const configured = parseList(config?.trustedProxies).map(normalize)
-  return { socketAddress, configured, trusted: configured.includes(socketAddress) }
+  const trusted = configured.includes(socketAddress)
+  return { socketAddress, configured, trusted }
 }
 
 function clientIp(req, config) {
@@ -23,7 +30,7 @@ function clientIp(req, config) {
   if (!trusted) return socketAddress || 'unknown'
   const chain = parseList(req?.headers?.['x-forwarded-for']).map(normalize).filter(Boolean)
   for (let index = chain.length - 1; index >= 0; index -= 1) {
-    if (!configured.includes(chain[index])) return chain[index]
+    if (!configured.includes(chain[index]) && !isLoopbackAddress(chain[index])) return chain[index]
   }
   return chain.at(-1) ?? socketAddress ?? 'unknown'
 }
@@ -35,4 +42,4 @@ function isHttps(req, config) {
   return proto === 'https'
 }
 
-module.exports = { clientIp, isHttps, trustedProxyAddresses }
+module.exports = { clientIp, isHttps, trustedProxyAddresses, isLoopbackAddress }
