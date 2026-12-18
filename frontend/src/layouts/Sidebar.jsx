@@ -1,18 +1,30 @@
 import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
-import { ChevronsLeft, ChevronsRight, X } from 'lucide-react'
+import {
+  AlertTriangle,
+  Bug,
+  ChevronsLeft,
+  ChevronsRight,
+  History,
+  LayoutDashboard,
+  Radar,
+  Server,
+  Settings,
+  Boxes,
+  X,
+} from 'lucide-react'
 import { cn } from '../components/ui/cn.js'
 import { useSettings } from '../features/settings/api.js'
 
 const NAV = [
-  { to: '/', label: 'Overview', end: true },
-  { to: '/services', label: 'Services' },
-  { to: '/incidents', label: 'Incidents' },
-  { to: '/bugs', label: 'Bugs' },
-  { to: '/history', label: 'History' },
-  { to: '/environments', label: 'Environments' },
+  { to: '/', label: 'Overview', end: true, icon: LayoutDashboard },
+  { to: '/services', label: 'Services', icon: Server },
+  { to: '/incidents', label: 'Incidents', icon: AlertTriangle },
+  { to: '/bugs', label: 'Bugs', icon: Bug },
+  { to: '/history', label: 'History', icon: History },
+  { to: '/environments', label: 'Environments', icon: Boxes },
 ]
-const FOOTER_NAV = [{ to: '/settings', label: 'Settings' }]
+const FOOTER_NAV = [{ to: '/settings', label: 'Settings', icon: Settings }]
 
 // At 768–1279px the sidebar is always a rail (AGENTS §6); the manual
 // preference only applies once there is room for it.
@@ -27,7 +39,7 @@ function NavItem({ item, collapsed, onNavigate, badge, badgeTone = 'crit' }) {
       title={collapsed ? item.label : undefined}
       className={({ isActive }) =>
         cn(
-          'group relative flex h-8 items-center rounded px-2 text-[13px] font-medium transition-colors',
+          'group relative flex h-9 items-center rounded-lg px-2.5 text-[13px] font-medium transition-colors duration-200',
           collapsed ? 'justify-center px-0' : 'justify-between gap-2',
           isActive ? 'bg-surface-2 text-fg' : 'text-muted hover:bg-surface-2/70 hover:text-fg',
         )
@@ -35,9 +47,11 @@ function NavItem({ item, collapsed, onNavigate, badge, badgeTone = 'crit' }) {
     >
       {({ isActive }) => (
         <>
-          {isActive && <span aria-hidden className="absolute left-0 top-1.5 h-5 w-0.5 rounded-r bg-accent" />}
-          <span className={cn('truncate', collapsed && 'sr-only')}>{item.label}</span>
-          {collapsed && <span aria-hidden className="text-sm">{item.label.slice(0, 1)}</span>}
+          {isActive && <span aria-hidden className="absolute left-0 top-2 h-5 w-0.5 rounded-r bg-accent" />}
+          <span className={cn('flex items-center gap-2.5 truncate', collapsed && 'gap-0')}>
+            <item.icon className="size-4 shrink-0" aria-hidden />
+            <span className={cn('truncate', collapsed && 'sr-only')}>{item.label}</span>
+          </span>
           {badge > 0 && (
             <span
               className={cn(
@@ -83,8 +97,8 @@ export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onClose
     <div className="flex h-full flex-col">
       <div className={cn('flex h-12 shrink-0 items-center border-b border-line px-3', rail && 'justify-center px-0')}>
         {rail ? (
-          <span className="text-sm font-semibold tracking-tight" title="Beacon">
-            B
+          <span className="text-fg" title="Beacon">
+            <Radar className="size-4" aria-hidden />
           </span>
         ) : (
           <span className="text-sm font-semibold tracking-tight">Beacon</span>

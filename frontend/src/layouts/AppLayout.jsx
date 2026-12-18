@@ -6,6 +6,7 @@ import { ThemeToggle } from '../components/ui/ThemeToggle.jsx'
 import { StatusDot } from '../components/ui/Badge.jsx'
 import { useIncidents } from '../features/incidents/api.js'
 import { useBugs, useBugsChanged } from '../features/bugs/api.js'
+import { useBugInbox } from '../features/bugs/useBugInbox.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatTime } from '../lib/format.js'
 
@@ -17,6 +18,7 @@ export function AppLayout() {
   const [now, setNow] = useState(() => Date.now())
 
   useBugsChanged(bugs.reload)
+  useBugInbox()
 
   // The header clock must not freeze at session start.
   useEffect(() => {
@@ -72,7 +74,7 @@ export function AppLayout() {
           </div>
         </header>
         <main id="main" className="min-h-0 flex-1 overflow-y-auto">
-          <div className="mx-auto w-full max-w-[1400px] px-4 py-5 md:px-6">
+          <div className="mx-auto w-full max-w-[1440px] px-5 py-6 md:px-8">
             <Outlet />
           </div>
         </main>

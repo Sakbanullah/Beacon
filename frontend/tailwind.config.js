@@ -33,11 +33,17 @@ export default {
         '2xs': ['0.6875rem', { lineHeight: '1rem' }],
       },
       borderRadius: {
-        DEFAULT: '6px',
-        lg: '8px',
+        DEFAULT: '8px',
+        md: '10px',
+        lg: '12px',
+        xl: '14px',
       },
       boxShadow: {
-        pop: '0 8px 24px -6px rgb(0 0 0 / 0.35), 0 2px 6px -2px rgb(0 0 0 / 0.25)',
+        soft: '0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -8px rgb(0 0 0 / 0.08)',
+        pop: '0 12px 32px -8px rgb(0 0 0 / 0.30), 0 4px 10px -4px rgb(0 0 0 / 0.20)',
+      },
+      transitionDuration: {
+        DEFAULT: '200ms',
       },
       keyframes: {
         'fade-in': { from: { opacity: 0 }, to: { opacity: 1 } },

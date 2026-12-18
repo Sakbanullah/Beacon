@@ -4,85 +4,85 @@
 
 @layer base {
   :root {
-    --bg: #f6f7f9;
+    --bg: #f7f8fa;
     --surface: #ffffff;
-    --surface-2: #f1f3f6;
-    --surface-3: #e7eaef;
-    --line: #dfe3e9;
-    --line-strong: #c5cbd4;
-    --fg: #0f1520;
-    --muted: #4a5466;
-    --faint: #7b8598;
-    --accent: #0b7285;
+    --surface-2: #f3f5f7;
+    --surface-3: #e9edf1;
+    --line: #e3e7ec;
+    --line-strong: #cbd3dd;
+    --fg: #111827;
+    --muted: #556173;
+    --faint: #7b8798;
+    --accent: #0f766e;
     --accent-fg: #ffffff;
     --ok: #1a7f37;
     --warn: #b45309;
     --crit: #c4242e;
     --crit-fg: #ffffff;
     --info: #1d5fd1;
-    --idle: #646c7a;
+    --idle: #64748b;
 
-    --bg-rgb: 246 247 249;
+    --bg-rgb: 247 248 250;
     --surface-rgb: 255 255 255;
-    --surface-2-rgb: 241 243 246;
-    --surface-3-rgb: 231 234 239;
-    --line-rgb: 223 227 233;
-    --line-strong-rgb: 197 203 212;
-    --fg-rgb: 15 21 32;
-    --muted-rgb: 74 84 102;
-    --faint-rgb: 123 133 152;
-    --accent-rgb: 11 114 133;
+    --surface-2-rgb: 243 245 247;
+    --surface-3-rgb: 233 237 241;
+    --line-rgb: 227 231 236;
+    --line-strong-rgb: 203 211 221;
+    --fg-rgb: 17 24 39;
+    --muted-rgb: 85 97 115;
+    --faint-rgb: 123 135 152;
+    --accent-rgb: 15 118 110;
     --accent-fg-rgb: 255 255 255;
     --ok-rgb: 26 127 55;
     --warn-rgb: 180 83 9;
     --crit-rgb: 196 36 46;
     --crit-fg-rgb: 255 255 255;
     --info-rgb: 29 95 209;
-    --idle-rgb: 100 108 122;
+    --idle-rgb: 100 116 139;
 
-    --grid-line: #e9ecf1;
+    --grid-line: #e9edf1;
     --tooltip-bg: #ffffff;
   }
 
   .dark {
-    --bg: #0b0e13;
-    --surface: #11151c;
-    --surface-2: #171c25;
-    --surface-3: #1f2530;
-    --line: #232a35;
-    --line-strong: #333c4a;
-    --fg: #e6eaf0;
-    --muted: #98a2b3;
-    --faint: #697384;
-    --accent: #22d3ee;
-    --accent-fg: #06202a;
+    --bg: #0d1117;
+    --surface: #161b23;
+    --surface-2: #1c222c;
+    --surface-3: #252c37;
+    --line: #262e39;
+    --line-strong: #37414f;
+    --fg: #eef2f7;
+    --muted: #9aa7b8;
+    --faint: #6f7c8e;
+    --accent: #34d399;
+    --accent-fg: #06231b;
     --ok: #3fb950;
     --warn: #e3a008;
     --crit: #f85149;
     --crit-fg: #1b0507;
     --info: #6ea8fe;
-    --idle: #8b95a5;
+    --idle: #94a3b8;
 
-    --bg-rgb: 11 14 19;
-    --surface-rgb: 17 21 28;
-    --surface-2-rgb: 23 28 37;
-    --surface-3-rgb: 31 37 48;
-    --line-rgb: 35 42 53;
-    --line-strong-rgb: 51 60 74;
-    --fg-rgb: 230 234 240;
-    --muted-rgb: 152 162 179;
-    --faint-rgb: 105 115 132;
-    --accent-rgb: 34 211 238;
-    --accent-fg-rgb: 6 32 42;
+    --bg-rgb: 13 17 23;
+    --surface-rgb: 22 27 35;
+    --surface-2-rgb: 28 34 44;
+    --surface-3-rgb: 37 44 55;
+    --line-rgb: 38 46 57;
+    --line-strong-rgb: 55 65 79;
+    --fg-rgb: 238 242 247;
+    --muted-rgb: 154 167 184;
+    --faint-rgb: 111 124 142;
+    --accent-rgb: 52 211 153;
+    --accent-fg-rgb: 6 35 27;
     --ok-rgb: 63 185 80;
     --warn-rgb: 227 160 8;
     --crit-rgb: 248 81 73;
     --crit-fg-rgb: 27 5 7;
     --info-rgb: 110 168 254;
-    --idle-rgb: 139 149 165;
+    --idle-rgb: 148 163 184;
 
-    --grid-line: #1b212b;
-    --tooltip-bg: #1a202a;
+    --grid-line: #222a34;
+    --tooltip-bg: #1b222c;
   }
 
   html {
@@ -94,7 +94,8 @@
 
   body {
     @apply bg-bg text-fg font-sans antialiased text-sm;
-    font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
+    font-feature-settings: 'cv11', 'ss01';
+    text-rendering: optimizeLegibility;
   }
 
   * {
@@ -118,21 +119,22 @@
   }
 
   .card {
-    @apply rounded-lg border border-line bg-surface;
+    @apply rounded-xl border border-line/90 bg-surface;
+    transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
   }
 
   .surface-header {
-    @apply border-b border-line px-4 py-2.5 flex items-center justify-between gap-3;
+    @apply border-b border-line/80 px-4 py-3 flex items-center justify-between gap-3;
   }
 
   .table-base {
     @apply w-full text-left text-[13px];
   }
   .table-base thead th {
-    @apply sticky top-0 z-[1] bg-surface-2/95 backdrop-blur px-3 py-2 text-2xs font-semibold uppercase tracking-wider text-muted border-b border-line whitespace-nowrap;
+    @apply sticky top-0 z-[1] bg-surface-2/90 backdrop-blur px-3 py-2.5 text-2xs font-semibold uppercase tracking-wider text-muted border-b border-line whitespace-nowrap;
   }
   .table-base tbody td {
-    @apply px-3 py-2.5 border-b border-line/70 align-middle;
+    @apply px-3 py-3 border-b border-line/60 align-middle;
   }
   .table-base tbody tr:last-child td {
     @apply border-b-0;
@@ -151,7 +153,7 @@
   }
 
   .input-base {
-    @apply h-8 w-full rounded border border-line bg-surface px-2.5 text-[13px] text-fg placeholder:text-faint transition-colors;
+    @apply h-9 w-full rounded-lg border border-line bg-surface px-3 text-[13px] text-fg placeholder:text-faint transition-all duration-200;
   }
   .input-base:hover {
     @apply border-line-strong;
@@ -209,7 +211,7 @@
 
 @layer utilities {
   .skeleton {
-    @apply relative overflow-hidden rounded bg-surface-3;
+    @apply relative overflow-hidden rounded-md bg-surface-3/70;
   }
   .skeleton::after {
     content: '';
@@ -224,6 +226,32 @@
   }
   100% {
     transform: translateX(100%);
+  }
+}
+
+/* Circular reveal for theme switching. The wave always starts at the toggle
+   button centre; only its final shape/aspect ratio is randomised per toggle.
+   Only the NEW root snapshot is clipped, so there is no flash or layout shift. */
+@keyframes theme-reveal {
+  from {
+    clip-path: var(--reveal-from, circle(0px at 50% 50%));
+  }
+  to {
+    clip-path: var(--reveal-to, circle(150vmax at 50% 50%));
+  }
+}
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal var(--reveal-duration, 600ms) var(--reveal-easing, cubic-bezier(0.22, 1, 0.36, 1)) var(--reveal-delay, 0ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
   }
 }
 
