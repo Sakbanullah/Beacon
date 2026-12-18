@@ -58,10 +58,10 @@ const server = http.createServer(async (req, res) => {
     if (!session) return
   }
   if (mutating && !isAgent && !isLogin && !isHealth && !requireCsrf(req, res, requestId, session, session?.csrfHash)) return
-  if (isLogin && !(await rateLimit(db, `login:${ip}`, { limit: 5, windowMs: 5 * 60_000 }))) {
+  if (isLogin && !(await rateLimit(db, `login:${ip}`, config.loginRateLimit))) {
     return sendError(res, 429, 'rate_limited', 'Too many login attempts.', { requestId })
   }
-  if (isAgent && !(await rateLimit(db, `agent:${ip}`, { limit: 20, windowMs: 60_000 }))) {
+  if (isAgent && !(await rateLimit(db, `agent:${ip}`, config.agentRateLimit))) {
     return sendError(res, 429, 'rate_limited', 'Too many agent reports.', { requestId })
   }
 
