@@ -12,11 +12,9 @@
  * field messages); a missing id resolves to `null`. Unexpected adapter errors
  * are normalised to ApiError, matching the other services.
  */
-import { latency, ApiError } from './api.js'
-import { mockAdapter } from './adapters/mockAdapter.js'
+import { ApiError } from './api.js'
 import { httpAdapter } from './adapters/httpAdapter.js'
 
-const adapter = import.meta.env?.VITE_DATA_ADAPTER === 'http' ? httpAdapter : mockAdapter
 const clone = (value) => (value === undefined ? value : structuredClone(value))
 
 function rethrow(error) {
@@ -26,56 +24,49 @@ function rethrow(error) {
 export const bugService = {
   /** @param {{ status?: string, project?: string, search?: string, sort?: string, order?: string }} [query] */
   async listBugs(query = {}) {
-    await latency()
-    return clone(await adapter.listBugs(query))
+    return clone(await httpAdapter.listBugs(query))
   },
 
   async getBug(id) {
-    await latency()
-    return clone(await adapter.getBug(id))
+    return clone(await httpAdapter.getBug(id))
   },
 
   /** @returns {Promise<{ bug?: object, errors?: Record<string,string> }>} */
   async createBug(input) {
-    await latency()
     try {
-      return clone(await adapter.createBug(input))
+      return clone(await httpAdapter.createBug(input))
     } catch (error) {
       rethrow(error)
     }
   },
 
   async updateBug(id, input) {
-    await latency()
     try {
-      return clone(await adapter.updateBug(id, input))
+      return clone(await httpAdapter.updateBug(id, input))
     } catch (error) {
       rethrow(error)
     }
   },
 
   async setBugStatus(id, status) {
-    await latency()
     try {
-      return clone(await adapter.setBugStatus(id, status))
+      return clone(await httpAdapter.setBugStatus(id, status))
     } catch (error) {
       rethrow(error)
     }
   },
 
   async addBugNote(id, input) {
-    await latency()
     try {
-      return clone(await adapter.addBugNote(id, input))
+      return clone(await httpAdapter.addBugNote(id, input))
     } catch (error) {
       rethrow(error)
     }
   },
 
   async deleteBug(id) {
-    await latency()
     try {
-      return clone(await adapter.deleteBug(id))
+      return clone(await httpAdapter.deleteBug(id))
     } catch (error) {
       rethrow(error)
     }

@@ -1,7 +1,6 @@
 /**
- * Shared plumbing for the data layer: the error type every service throws,
- * the artificial latency used by the mock adapter, and the browser storage
- * boundary (the only place in the app that touches localStorage).
+ * Shared plumbing for the data layer: the error type every service throws and
+ * the browser storage boundary for local user preferences.
  */
 
 export class ApiError extends Error {
@@ -20,16 +19,6 @@ export class ApiError extends Error {
 
 export const isApiError = (error) => error instanceof ApiError
 
-const MIN_LATENCY = 120
-const MAX_LATENCY_EXTRA = 220
-
-/** Simulated network delay so loading states are real, never instantaneous. */
-export function latency() {
-  if (typeof globalThis.__BEACON_NO_LATENCY__ === 'boolean') return Promise.resolve()
-  const delay = MIN_LATENCY + Math.floor(Math.random() * MAX_LATENCY_EXTRA)
-  return new Promise((resolve) => setTimeout(resolve, delay))
-}
-
 /** Minimal key/value interface; swap for an in-memory store in tests. */
 export const storage = {
   getItem(key) {
@@ -43,7 +32,7 @@ export const storage = {
     try {
       globalThis.localStorage?.setItem(key, value)
     } catch {
-      // Quota exceeded / disabled: mock state remains in memory.
+      // Preferences stay in memory when browser storage is unavailable.
     }
   },
   removeItem(key) {
@@ -55,7 +44,7 @@ export const storage = {
   },
 }
 
-/** Erase every piece of local frontend state (demo data + settings). */
+/** Erase local preference state. Monitoring data is API-owned. */
 export function resetAllLocalState() {
   if (typeof localStorage === 'undefined') return
   try {

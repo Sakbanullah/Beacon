@@ -1,5 +1,5 @@
 /**
- * Incident interface.
+ * Incident interface backed by the Beacon HTTP API.
  *
  * Incident: {
  *   id, serviceId, serviceName, environment,
@@ -10,11 +10,9 @@
  *   timeline: { at, type: 'detected'|'acknowledged'|'recovered'|'resolved', message }[]
  * }
  */
-import { latency, ApiError } from './api.js'
-import { mockAdapter } from './adapters/mockAdapter.js'
+import { ApiError } from './api.js'
 import { httpAdapter } from './adapters/httpAdapter.js'
 
-const adapter = import.meta.env?.VITE_DATA_ADAPTER === 'http' ? httpAdapter : mockAdapter
 const clone = (value) => (value === undefined ? value : structuredClone(value))
 
 function rethrow(error) {
@@ -27,20 +25,17 @@ export const incidentService = {
    * @returns {Promise<Incident[]>}
    */
   async getIncidents(query = {}) {
-    await latency()
-    return clone(await adapter.listIncidents(query))
+    return clone(await httpAdapter.listIncidents(query))
   },
 
   async getIncidentById(id) {
-    await latency()
-    return clone(await adapter.getIncident(id))
+    return clone(await httpAdapter.getIncident(id))
   },
 
   /** @returns {Promise<Incident>} */
   async acknowledgeIncident(id) {
-    await latency()
     try {
-      return clone(await adapter.acknowledgeIncident(id))
+      return clone(await httpAdapter.acknowledgeIncident(id))
     } catch (error) {
       rethrow(error)
     }
@@ -48,9 +43,8 @@ export const incidentService = {
 
   /** @returns {Promise<Incident>} */
   async resolveIncident(id) {
-    await latency()
     try {
-      return clone(await adapter.resolveIncident(id))
+      return clone(await httpAdapter.resolveIncident(id))
     } catch (error) {
       rethrow(error)
     }

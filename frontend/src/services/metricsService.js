@@ -1,5 +1,5 @@
 /**
- * Dashboard metrics / overview / events / environment rollups.
+ * Dashboard metrics / overview / events / environment rollups backed by the API.
  *
  * Metrics: {
  *   health: 'operational'|'degraded'|'critical',
@@ -16,29 +16,23 @@
  * monitored but never counted as operational. `uptime` is check-weighted over
  * the last 30 days across every monitored service.
  */
-import { latency } from './api.js'
-import { mockAdapter } from './adapters/mockAdapter.js'
 import { httpAdapter } from './adapters/httpAdapter.js'
 
-const adapter = import.meta.env?.VITE_DATA_ADAPTER === 'http' ? httpAdapter : mockAdapter
 const clone = (value) => (value === undefined ? value : structuredClone(value))
 
 export const metricsService = {
   /** @param {{ hours?: 24|168|720 }} [query] */
   async getDashboardMetrics(query = {}) {
-    await latency()
-    return clone(await adapter.getMetrics(query))
+    return clone(await httpAdapter.getMetrics(query))
   },
 
   /** @param {number} [limit] */
   async getEvents(limit) {
-    await latency()
-    return clone(await adapter.getEvents(limit))
+    return clone(await httpAdapter.getEvents(limit))
   },
 
   /** @returns {Promise<{ environment, services, health, activeIncidents, uptime }[]>} */
   async getEnvironments() {
-    await latency()
-    return clone(await adapter.getEnvironments())
+    return clone(await httpAdapter.getEnvironments())
   },
 }

@@ -1,7 +1,7 @@
 /**
- * Service interface — the contract every data adapter must satisfy.
+ * Service interface backed by the Beacon HTTP API.
  *
- * Service (returned by listServices / getService / mutations):
+ * Service (returned by getServices / getServiceById / mutations):
  * {
  *   id, name, slug, description, url,
  *   environment: 'production' | 'staging' | 'development',
@@ -16,11 +16,8 @@
  * Mutations resolve with { service } or reject with ApiError (400 + fieldErrors
  * for validation, 404 for missing services).
  */
-import { latency, ApiError } from './api.js'
-import { mockAdapter } from './adapters/mockAdapter.js'
+import { ApiError } from './api.js'
 import { httpAdapter } from './adapters/httpAdapter.js'
-
-const adapter = import.meta.env?.VITE_DATA_ADAPTER === 'http' ? httpAdapter : mockAdapter
 
 const clone = (value) => (value === undefined ? value : structuredClone(value))
 
@@ -31,8 +28,7 @@ export const serviceService = {
    * @returns {Promise<Service[]>}
    */
   async getServices(query = {}) {
-    await latency()
-    return clone(await adapter.listServices(query))
+    return clone(await httpAdapter.listServices(query))
   },
 
   /**
@@ -42,49 +38,31 @@ export const serviceService = {
    *   recentChecks: Check[], intervalMinutes: number } | null>}
    */
   async getServiceById(id) {
-    await latency()
-    const result = await adapter.getService(id)
-    return clone(result)
+    return clone(await httpAdapter.getService(id))
   },
 
   /** @returns {Promise<{ service: Service }>} */
   async createService(data) {
-    await latency()
-    const result = await adapter.createService(data)
-    return normalizeMutation(result)
+    return normalizeMutation(await httpAdapter.createService(data))
   },
 
   /** @returns {Promise<{ service: Service }>} */
   async updateService(id, data) {
-    await latency()
-    const result = await adapter.updateService(id, data)
-    return normalizeMutation(result)
+    return normalizeMutation(await httpAdapter.updateService(id, data))
   },
 
   /** @returns {Promise<void>} */
   async deleteService(id) {
-    await latency()
-    const deleted = await adapter.deleteService(id)
+    const deleted = await httpAdapter.deleteService(id)
     if (!deleted) throw new ApiError(404, 'Service not found.')
   },
 
   async pauseService(id) {
-    await latency()
-    return clone(await requireService(await adapter.pauseService(id)))
+    return clone(await requireService(await httpAdapter.pauseService(id)))
   },
 
   async resumeService(id) {
-    await latency()
-    return clone(await requireService(await adapter.resumeService(id)))
-  },
-
-  /**
-   * Demo-only reset: discard every persisted mutation and the cached
-   * workspace so the next read starts from the seed again.
-   * @returns {Promise<void>}
-   */
-  async resetDemo() {
-    await adapter.resetDemo()
+    return clone(await requireService(await httpAdapter.resumeService(id)))
   },
 }
 
