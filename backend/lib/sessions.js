@@ -40,7 +40,12 @@ function sessionStore(db) {
       )
       const row = result.rows[0] ?? null
       if (!isUsable(row)) return null
-      await client.query('update public.beacon_sessions set last_seen_at = now() where token_hash = $1', [hashSecret(token)])
+      await client.query(
+        `update public.beacon_sessions
+            set last_seen_at = now()
+          where token_hash = $1 and revoked_at is null and expires_at > now()`,
+        [hashSecret(token)],
+      )
       return row
     })
   }
@@ -76,7 +81,7 @@ function sessionStore(db) {
 
   function cleanupSessions() {
     return db.withClient(async (client) => {
-      await client.query('delete from public.beacon_sessions where expires_at < now() - interval \'7 days\'')
+      await client.query("delete from public.beacon_sessions where expires_at < now() - interval '7 days'")
     })
   }
 
