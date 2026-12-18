@@ -37,13 +37,17 @@ async function request(path, { method = 'GET', body } = {}) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   let response
   try {
+    const csrf = document.cookie.split('; ').find((row) => row.startsWith('beacon_csrf='))?.split('=')[1]
+    const needsCsrf = body !== undefined || ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
     response = await fetch(`${BASE}${path}`, {
       method,
+      credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(body ? { 'Content-Type': 'application/json' } : null),
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : null),
+        ...(needsCsrf && csrf ? { 'X-CSRF-Token': decodeURIComponent(csrf) } : null),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     })
   } catch (error) {
@@ -92,14 +96,11 @@ export const httpAdapter = {
   getEnvironments: () => request('/environments'),
   getEvents: (limit) => request(`/events${qs({ limit })}`),
   resetDemo: () => Promise.resolve(null),
-  // Frontend-only phase: the bug log is served by the mock adapter. These
-  // stubs keep the HTTP adapter shape complete without touching a backend;
-  // they are replaced when the Go API exposes the endpoints documented above.
-  listBugs: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
-  getBug: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
-  createBug: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
-  updateBug: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
-  setBugStatus: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
-  addBugNote: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
-  deleteBug: () => Promise.reject(new ApiError(501, 'Bug log API is not available yet.')),
+  listBugs: (query) => request(`/bugs${qs(query)}`),
+  getBug: (id) => request(`/bugs/${encodeURIComponent(id)}`),
+  createBug: (data) => request('/bugs', { method: 'POST', body: data }),
+  updateBug: (id, data) => request(`/bugs/${encodeURIComponent(id)}`, { method: 'PUT', body: data }),
+  setBugStatus: (id, status) => request(`/bugs/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } }),
+  addBugNote: (id, data) => request(`/bugs/${encodeURIComponent(id)}/notes`, { method: 'POST', body: data }),
+  deleteBug: (id) => request(`/bugs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 }
