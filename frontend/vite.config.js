@@ -9,6 +9,18 @@ const { isLocalRequest } = require('./localAccess.cjs')
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const envDir = resolve(__dirname, '..')
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/** True only for absolute URLs that point the browser back at a local backend. */
+function isLoopbackApiBase(value) {
+  try {
+    const parsed = new URL(value)
+    return LOOPBACK_HOSTS.has(parsed.hostname)
+  } catch {
+    return false
+  }
+}
+
 function cspPlugin(connectSources) {
   let devServer = null
   const buildCsp =
@@ -115,10 +127,11 @@ export default defineConfig(({ mode }) => {
   })()
   const connectSources = [apiOrigin, env.VITE_CSP_CONNECT_SRC, devApiOrigin].filter(Boolean).join(' ')
 
-  // VITE_API_BASE_URL is baked into the browser bundle. Keep the dev proxy on the
-  // Vite origin; an absolute localhost API URL breaks cookies when the page is
-  // opened through 127.0.0.1 and makes the built SPA non-portable.
-  const publicApiBase = /^https?:\/\//.test(String(env.VITE_API_BASE_URL ?? '')) ? '/api' : (env.VITE_API_BASE_URL ?? '/api')
+  // VITE_API_BASE_URL is baked into the browser bundle. A local absolute URL breaks
+  // cookies when the page is opened through 127.0.0.1, so only same-origin loopback
+  // values collapse to /api. A real deployed API origin must survive the build.
+  const apiBaseUrl = String(env.VITE_API_BASE_URL ?? '/api')
+  const publicApiBase = isLoopbackApiBase(apiBaseUrl) ? '/api' : apiBaseUrl
 
   return {
     envDir,

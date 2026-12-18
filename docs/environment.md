@@ -31,7 +31,7 @@ Copy these names into the single root `.env`. Never commit secret values.
 ## Frontend build (safe to expose)
 
 - `VITE_DATA_ADAPTER=http` — the HTTP adapter is the only runtime data adapter.
-- `VITE_API_BASE_URL=/api` — keep this relative in local development. An absolute localhost value is baked into the bundle and breaks cookies across `localhost`/`127.0.0.1`; the dev server forces `/api` for absolute values. Set a real HTTPS API origin only for a deployed cross-origin API.
+- `VITE_API_BASE_URL=/api` — keep this relative when the SPA and API share an origin. Only loopback values (`localhost`, `127.0.0.1`, `[::1]`) are rewritten to `/api` at build time, because an absolute localhost URL breaks cookies across `localhost`/`127.0.0.1`. Set the deployed HTTPS API origin (for example `https://beacon-api.example.com/api`) for a cross-origin deploy; without it the browser posts `/api/auth/login` to the static host and the host answers 405.
 - `VITE_API_PROXY_TARGET=http://127.0.0.1:8081` — optional dev-only Vite proxy target for `/api`; defaults to the local backend.
 - `VITE_CSP_CONNECT_SRC` — optional extra `connect-src` entry if the hosting platform injects the document CSP from a template.
 
