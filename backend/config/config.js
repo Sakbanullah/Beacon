@@ -23,8 +23,7 @@ function loadConfig() {
     supabaseUrl: required('SUPABASE_URL'),
     supabasePublishableKey: required('SUPABASE_PUBLISHABLE_KEY'),
     supabaseSecretKey: required('SUPABASE_SECRET_KEY'),
-    sessionSecret: required('BEACON_SESSION_SECRET', 'dev-only-session-secret-change-me'),
-    agentKey: required('BEACON_AGENT_KEY', 'dev-only-agent-key-change-me'),
+    databaseUrl: required('SUPABASE_DB_URL'),
     ownerEmail: process.env.BEACON_OWNER_EMAIL ?? '',
     allowedOrigins: parseOriginList(
       process.env.BEACON_ALLOWED_ORIGINS ?? 'http://localhost:5173,http://127.0.0.1:5173',
@@ -32,11 +31,16 @@ function loadConfig() {
     bodyLimitBytes: Number(process.env.BEACON_BODY_LIMIT ?? 32 * 1024),
     sessionTtlMs: Number(process.env.BEACON_SESSION_TTL_MS ?? 7 * 24 * 60 * 60 * 1000),
   }
-  if (isProd && config.sessionSecret.startsWith('dev-only')) {
-    throw new Error('BEACON_SESSION_SECRET must be set in production')
-  }
-  if (isProd && config.agentKey.startsWith('dev-only')) {
-    throw new Error('BEACON_AGENT_KEY must be set in production')
+  if (isProd) {
+    if (!process.env.BEACON_ALLOWED_ORIGINS) {
+      throw new Error('BEACON_ALLOWED_ORIGINS must be set in production')
+    }
+    if (config.allowedOrigins.some((origin) => /^http:\/\/(localhost|127\.0\.0\.1)/.test(origin))) {
+      throw new Error('BEACON_ALLOWED_ORIGINS must not include localhost in production')
+    }
+    if (!config.ownerEmail) {
+      throw new Error('BEACON_OWNER_EMAIL must be set in production')
+    }
   }
   return config
 }
