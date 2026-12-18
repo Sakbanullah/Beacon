@@ -1,4 +1,7 @@
+const path = require('node:path')
 const { loadRootEnv } = require('./env.js')
+
+const PROJECT_ROOT = path.resolve(__dirname, '..', '..')
 
 function required(name, fallback) {
   const value = process.env[name] ?? fallback
@@ -46,6 +49,7 @@ function loadConfig() {
     supabasePublishableKey: required('SUPABASE_PUBLISHABLE_KEY'),
     supabaseSecretKey: required('SUPABASE_SECRET_KEY'),
     databaseUrl: required('SUPABASE_DB_URL'),
+    dbCaCertPath: process.env.SUPABASE_DB_CA_CERT_PATH ?? '',
     ownerEmail: process.env.BEACON_OWNER_EMAIL ?? '',
     allowedOrigins,
     bodyLimitBytes: parsePositiveInteger(process.env.BEACON_BODY_LIMIT, 32 * 1024, 'BEACON_BODY_LIMIT'),
@@ -55,6 +59,7 @@ function loadConfig() {
     cookieSecure,
     trustedProxies: parseList(process.env.BEACON_TRUSTED_PROXIES),
     hstsMaxAgeSeconds: parsePositiveInteger(process.env.BEACON_HSTS_MAX_AGE, 31536000, 'BEACON_HSTS_MAX_AGE'),
+    projectRoot: PROJECT_ROOT,
     loginRateLimit: {
       limit: parsePositiveInteger(process.env.BEACON_LOGIN_LIMIT, 5, 'BEACON_LOGIN_LIMIT'),
       windowMs: parsePositiveInteger(process.env.BEACON_LOGIN_WINDOW_MS, 5 * 60_000, 'BEACON_LOGIN_WINDOW_MS'),
