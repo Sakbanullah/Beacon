@@ -1,6 +1,5 @@
 /**
- * HTTP adapter — the future Go backend.
- *
+ * HTTP adapter — uses the Node Beacon API at `/api`.
  * Implements the exact same contract as mockAdapter by calling the REST API.
  * Nothing in pages or feature hooks changes when this is enabled; only
  * `VITE_DATA_ADAPTER=http` (and a running backend) is needed.
@@ -37,7 +36,7 @@ async function request(path, { method = 'GET', body } = {}) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   let response
   try {
-    const csrf = document.cookie.split('; ').find((row) => row.startsWith('beacon_csrf='))?.split('=')[1]
+    const csrf = globalThis.document?.cookie?.split('; ').find((row) => row.startsWith('beacon_csrf='))?.split('=')[1]
     const needsCsrf = body !== undefined || ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
     response = await fetch(`${BASE}${path}`, {
       method,
@@ -61,10 +60,11 @@ async function request(path, { method = 'GET', body } = {}) {
   if (response.status === 204) return null
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
+    const details = payload?.error ?? payload ?? {}
     throw new ApiError(
       response.status,
-      payload?.message ?? `Request failed with status ${response.status}.`,
-      payload?.fieldErrors,
+      details.message ?? `Request failed with status ${response.status}.`,
+      details.fieldErrors,
     )
   }
   return payload
