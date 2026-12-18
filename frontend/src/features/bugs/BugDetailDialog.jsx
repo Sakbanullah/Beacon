@@ -8,11 +8,18 @@ import { useToasts } from '../../hooks/useToasts.js'
 import { useSettings } from '../../features/settings/api.js'
 import { formatTimestamp } from '../../lib/format.js'
 import { validateBugNote } from '../../lib/validation.js'
-import { bugMutations } from './api.js'
+import {
+  useBugDeleteMutation,
+  useBugNoteMutation,
+  useBugStatusMutation,
+} from './api.js'
 
-export function BugDetailDialog({ open, bug, onClose, onEdit, onDeleted, onChanged }) {
+export function BugDetailDialog({ open, bug, onClose, onEdit, onDeleted }) {
   const toasts = useToasts()
   const { settings } = useSettings()
+  const statusMutation = useBugStatusMutation()
+  const noteMutation = useBugNoteMutation()
+  const deleteMutation = useBugDeleteMutation()
   const [busy, setBusy] = useState(null)
   const [note, setNote] = useState('')
   const [noteError, setNoteError] = useState('')
@@ -30,7 +37,6 @@ export function BugDetailDialog({ open, bug, onClose, onEdit, onDeleted, onChang
       }
       if (title) toasts.success(title)
       onSuccess?.(result?.bug ?? bug)
-      onChanged?.(result?.bug ?? bug)
     } catch (error) {
       toasts.error('Action failed', error.message)
     } finally {
@@ -46,16 +52,16 @@ export function BugDetailDialog({ open, bug, onClose, onEdit, onDeleted, onChang
       return
     }
     setNoteError('')
-    act('note', () => bugMutations.addNote(bug.id, value), null, () => setNote(''))
+    act('note', () => noteMutation.mutateAsync({ id: bug.id, input: value }), null, () => setNote(''))
   }
 
   const changeStatus = (status, label) =>
-    act(status, () => bugMutations.setStatus(bug.id, status), label)
+    act(status, () => statusMutation.mutateAsync({ id: bug.id, status }), label)
 
   const remove = async () => {
     setBusy('delete')
     try {
-      await bugMutations.remove(bug.id)
+      await deleteMutation.mutateAsync(bug.id)
       toasts.success('Bug deleted', bug.title)
       setConfirmDelete(false)
       onDeleted?.(bug.id)

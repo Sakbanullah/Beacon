@@ -1,11 +1,24 @@
-import { useAsync } from '../../hooks/useAsync.js'
+import { useQuery } from '@tanstack/react-query'
 import { metricsService } from '../../services/metricsService.js'
 
-/** @param {number} hours */
+export const dashboardKeys = {
+  all: ['dashboard'],
+  metrics: (hours) => [...dashboardKeys.all, 'metrics', hours],
+  environments: () => [...dashboardKeys.all, 'environments'],
+}
+
 export function useDashboardMetrics(hours) {
-  return useAsync(() => metricsService.getDashboardMetrics({ hours }), [hours])
+  return useQuery({
+    queryKey: dashboardKeys.metrics(hours),
+    queryFn: () => metricsService.getDashboardMetrics({ hours }),
+    staleTime: 30_000,
+  })
 }
 
 export function useEnvironments() {
-  return useAsync(() => metricsService.getEnvironments(), [])
+  return useQuery({
+    queryKey: dashboardKeys.environments(),
+    queryFn: () => metricsService.getEnvironments(),
+    staleTime: 30_000,
+  })
 }

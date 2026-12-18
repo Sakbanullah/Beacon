@@ -5,7 +5,7 @@ import { Dialog } from '../../components/ui/Dialog.jsx'
 import { Button } from '../../components/ui/Button.jsx'
 import { EnvBadge, IncidentStatusBadge, SeverityBadge } from '../../components/ui/Badge.jsx'
 import { IncidentTimeline } from './IncidentTimeline.jsx'
-import { incidentMutations } from './api.js'
+import { useAcknowledgeIncident, useResolveIncident } from './api.js'
 import { useToasts } from '../../hooks/useToasts.js'
 import { useSettings } from '../settings/api.js'
 import { formatDuration, formatTimestamp } from '../../lib/format.js'
@@ -20,6 +20,8 @@ export function IncidentDetailDialog({ incident, onClose, onChanged }) {
 function IncidentDialogBody({ incident, onClose, onChanged }) {
   const toasts = useToasts()
   const { settings } = useSettings()
+  const acknowledge = useAcknowledgeIncident()
+  const resolve = useResolveIncident()
   const [busy, setBusy] = useState(null)
   const [current, setCurrent] = useState(incident)
 
@@ -30,7 +32,7 @@ function IncidentDialogBody({ incident, onClose, onChanged }) {
   const act = async (kind) => {
     setBusy(kind)
     try {
-      const updated = kind === 'acknowledge' ? await incidentMutations.acknowledge(current.id) : await incidentMutations.resolve(current.id)
+      const updated = kind === 'acknowledge' ? await acknowledge.mutateAsync(current.id) : await resolve.mutateAsync(current.id)
       setCurrent(updated)
       toasts[kind === 'acknowledge' ? 'info' : 'success'](
         kind === 'acknowledge' ? 'Incident acknowledged' : 'Incident resolved',

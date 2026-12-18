@@ -39,12 +39,12 @@ export function EnvironmentsPage() {
         }
       />
 
-      {query.loading && !query.data ? (
+      {query.isPending ? (
         <div className="grid gap-4 lg:grid-cols-3">
           {[0, 1, 2].map((i) => <Skeleton key={i} className="h-80 rounded-lg" />)}
         </div>
       ) : query.error ? (
-        <ErrorState title="Could not load environments" error={query.error} onRetry={query.reload} />
+        <ErrorState title="Could not load environments" error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <div className="grid items-start gap-4 lg:grid-cols-3">
           {query.data.map((env) => {

@@ -1,51 +1,60 @@
-import { useEffect, useRef } from 'react'
-import { useAsync } from '../../hooks/useAsync.js'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { bugService } from '../../services/bugService.js'
 
-export function useBugs(query = {}) {
-  const { status, project, search, sort, order } = query
-  return useAsync(
-    () => bugService.listBugs({ status, project, search, sort, order }),
-    [status, project, search, sort, order],
-  )
-}
-
-export function useBug(id) {
-  return useAsync(() => (id ? bugService.getBug(id) : Promise.resolve(null)), [id])
+export const bugKeys = {
+  all: ['bugs'],
+  lists: () => [...bugKeys.all, 'list'],
+  list: (query = {}) => [...bugKeys.lists(), query],
+  details: () => [...bugKeys.all, 'detail'],
+  detail: (id) => [...bugKeys.details(), id],
 }
 
 /**
- * Mutations broadcast a lightweight event so every useBugs() consumer (the
- * page and the layout badge) refreshes together. No global store needed.
+ * Mutations invalidate every bug query. onSettled, not onSuccess, so a bug
+ * that was created before a response error still refreshes the list.
  */
-const BUGS_EVENT = 'beacon:bugs-changed'
-const notifyBugsChanged = () => {
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event(BUGS_EVENT))
-}
-export function useBugsChanged(callback) {
-  const ref = useRef(callback)
-  useEffect(() => {
-    ref.current = callback
-  }, [callback])
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined
-    window.addEventListener(BUGS_EVENT, ref.current)
-    return () => window.removeEventListener(BUGS_EVENT, ref.current)
-  }, [])
+function useBugMutation(mutationFn) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: bugKeys.all }),
+  })
 }
 
-function wrap(mutate) {
-  return async (...args) => {
-    const result = await mutate(...args)
-    notifyBugsChanged()
-    return result
-  }
+export function useBugs(query = {}) {
+  const { status, project, search, sort, order } = query
+  return useQuery({
+    queryKey: bugKeys.list({ status, project, search, sort, order }),
+    queryFn: () => bugService.listBugs({ status, project, search, sort, order }),
+    staleTime: 15_000,
+  })
 }
 
-export const bugMutations = {
-  create: wrap((input) => bugService.createBug(input)),
-  update: wrap((id, input) => bugService.updateBug(id, input)),
-  setStatus: wrap((id, status) => bugService.setBugStatus(id, status)),
-  addNote: wrap((id, input) => bugService.addBugNote(id, input)),
-  remove: wrap((id) => bugService.deleteBug(id)),
+export function useBug(id) {
+  return useQuery({
+    queryKey: bugKeys.detail(id ?? null),
+    queryFn: () => (id ? bugService.getBug(id) : Promise.resolve(null)),
+    enabled: Boolean(id),
+    staleTime: 15_000,
+  })
+}
+
+export function useBugCreateMutation() {
+  return useBugMutation((input) => bugService.createBug(input))
+}
+
+export function useBugUpdateMutation() {
+  return useBugMutation(({ id, input }) => bugService.updateBug(id, input))
+}
+
+export function useBugStatusMutation() {
+  return useBugMutation(({ id, status }) => bugService.setBugStatus(id, status))
+}
+
+export function useBugNoteMutation() {
+  return useBugMutation(({ id, input }) => bugService.addBugNote(id, input))
+}
+
+export function useBugDeleteMutation() {
+  return useBugMutation((id) => bugService.deleteBug(id))
 }

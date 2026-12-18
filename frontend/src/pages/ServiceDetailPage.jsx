@@ -11,7 +11,7 @@ import { Table, Td } from '../components/ui/Table.jsx'
 import { ConfirmDialog } from '../components/ui/Dialog.jsx'
 import { EmptyState, ErrorState, Skeleton, TableSkeleton } from '../components/ui/States.jsx'
 import { ResponseTimeChart } from '../components/charts/ResponseTimeChart.jsx'
-import { useService, serviceMutations } from '../features/services/api.js'
+import { useService, useToggleServiceMonitoring, useDeleteService } from '../features/services/api.js'
 import { ServiceFormDialog } from '../features/services/ServiceFormDialog.jsx'
 import { useSettings } from '../features/settings/api.js'
 import { useToasts } from '../hooks/useToasts.js'
@@ -27,12 +27,14 @@ export function ServiceDetailPage() {
   const toasts = useToasts()
   const { settings } = useSettings()
   const query = useService(id)
+  const toggleService = useToggleServiceMonitoring()
+  const deleteService = useDeleteService()
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [now] = useState(() => Date.now())
 
-  if (query.loading && !query.data) {
+  if (query.isPending) {
     return <DetailSkeleton />
   }
   if (!query.data) {
@@ -54,7 +56,7 @@ export function ServiceDetailPage() {
     )
   }
   if (query.error) {
-    return <ErrorState title="Could not load this service" error={query.error} onRetry={query.reload} />
+    return <ErrorState title="Could not load this service" error={query.error} onRetry={() => void query.refetch()} />
   }
 
   const { service, incidents, availability, response, recentChecks, intervalMinutes } = query.data
@@ -63,14 +65,12 @@ export function ServiceDetailPage() {
   const toggle = async () => {
     setBusy(true)
     try {
+      await toggleService.mutateAsync(service)
       if (service.status === 'paused') {
-        await serviceMutations.resume(service.id)
         toasts.success('Monitoring resumed', `${service.name} is being probed again.`)
       } else {
-        await serviceMutations.pause(service.id)
         toasts.info('Monitoring paused', `${service.name} will not raise new incidents.`)
       }
-      query.reload()
     } catch (error) {
       toasts.error('Could not change monitoring state', error.message)
     } finally {
@@ -91,7 +91,7 @@ export function ServiceDetailPage() {
         description={service.description || `${MONITORING_METHOD_LABEL[service.method]} checks every ${intervalMinutes} min`}
         actions={
           <>
-            <Button variant="ghost" onClick={query.reload} aria-label="Refresh data" title="Refresh">
+            <Button variant="ghost" onClick={() => void query.refetch()} aria-label="Refresh data" title="Refresh">
               <RefreshCw />
             </Button>
             <Button onClick={toggle} loading={busy} variant="secondary">
@@ -230,7 +230,6 @@ export function ServiceDetailPage() {
         service={service}
         existing={[]}
         onClose={() => setEditOpen(false)}
-        onSaved={() => query.reload()}
       />
       <ConfirmDialog
         open={deleteOpen}
@@ -240,7 +239,7 @@ export function ServiceDetailPage() {
         onCancel={() => setDeleteOpen(false)}
         onConfirm={async () => {
           try {
-            await serviceMutations.remove(service.id)
+            await deleteService.mutateAsync(service.id)
             toasts.success('Service deleted', `${service.name} was removed from monitoring.`)
             navigate('/services')
           } catch (error) {

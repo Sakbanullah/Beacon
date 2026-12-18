@@ -5,7 +5,7 @@ import { Field, Input, Select, Textarea } from '../../components/ui/Form.jsx'
 import { BUG_PROJECTS, BUG_STATUSES, BUG_STATUS_LABEL } from '../../lib/constants.js'
 import { validateBug } from '../../lib/validation.js'
 import { useToasts } from '../../hooks/useToasts.js'
-import { bugMutations } from './api.js'
+import { useBugCreateMutation, useBugUpdateMutation } from './api.js'
 
 const BLANK = { project: '', title: '', description: '', status: 'open' }
 const fromBug = (bug) => ({
@@ -57,6 +57,8 @@ export function BugFormDialog({ open, bug = null, onClose, onSaved }) {
 
 function BugFormFields({ formId, projectsListId, bug, setSaving, onSaved, onClose }) {
   const toasts = useToasts()
+  const createBug = useBugCreateMutation()
+  const updateBug = useBugUpdateMutation()
   const [form, setForm] = useState(() => (bug ? fromBug(bug) : BLANK))
   const [errors, setErrors] = useState({})
   const editing = Boolean(bug)
@@ -77,8 +79,8 @@ function BugFormFields({ formId, projectsListId, bug, setSaving, onSaved, onClos
     setSaving(true)
     try {
       const result = editing
-        ? await bugMutations.update(bug.id, value)
-        : await bugMutations.create(value)
+        ? await updateBug.mutateAsync({ id: bug.id, input: value })
+        : await createBug.mutateAsync(value)
       if (result?.errors) {
         setErrors(result.errors)
         return

@@ -8,7 +8,7 @@ import { SearchInput, FilterSelect, Toolbar } from '../components/ui/Controls.js
 import { Table, Th, Td, Pagination } from '../components/ui/Table.jsx'
 import { BugStatusBadge } from '../components/ui/Badge.jsx'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/ui/States.jsx'
-import { useBugs, useBugsChanged } from '../features/bugs/api.js'
+import { useBugs } from '../features/bugs/api.js'
 import { BugFormDialog } from '../features/bugs/BugFormDialog.jsx'
 import { BugDetailDialog } from '../features/bugs/BugDetailDialog.jsx'
 import { useDebounce } from '../hooks/useDebounce.js'
@@ -46,8 +46,6 @@ export function BugsPage() {
     order: sort.order,
   })
 
-  useBugsChanged(query.reload)
-
   const all = query.data ?? []
   const selected = all.find((b) => b.id === selectedId) ?? null
 
@@ -81,12 +79,7 @@ export function BugsPage() {
     setFormOpen(true)
   }
 
-  const saved = () => query.reload()
-  const changed = () => query.reload()
-  const deleted = () => {
-    setSelectedId(null)
-    query.reload()
-  }
+  const retry = () => void query.refetch()
 
   return (
     <div className="space-y-4">
@@ -119,8 +112,8 @@ export function BugsPage() {
         </Toolbar>
 
         {query.error ? (
-          <ErrorState title="Could not load bugs" error={query.error} onRetry={query.reload} />
-        ) : query.loading && !query.data ? (
+          <ErrorState title="Could not load bugs" error={query.error} onRetry={retry} />
+        ) : query.isPending ? (
           <TableSkeleton rows={8} cols={5} />
         ) : rows.length === 0 ? (
           <EmptyState
@@ -166,14 +159,13 @@ export function BugsPage() {
         )}
       </Panel>
 
-      <BugFormDialog open={formOpen} bug={editing} onClose={() => setFormOpen(false)} onSaved={saved} />
+      <BugFormDialog open={formOpen} bug={editing} onClose={() => setFormOpen(false)} />
       <BugDetailDialog
         open={Boolean(selected)}
         bug={selected}
         onClose={() => setSelectedId(null)}
         onEdit={openEdit}
-        onDeleted={deleted}
-        onChanged={changed}
+        onDeleted={() => setSelectedId(null)}
       />
     </div>
   )

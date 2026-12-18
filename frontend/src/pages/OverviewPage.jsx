@@ -13,7 +13,7 @@ import { ResponseTimeChart } from '../components/charts/ResponseTimeChart.jsx'
 import { UptimeChart } from '../components/charts/UptimeChart.jsx'
 import { ServicesAttention } from '../features/dashboard/ServicesAttention.jsx'
 import { useDashboardMetrics } from '../features/dashboard/api.js'
-import { useBugs, useBugsChanged } from '../features/bugs/api.js'
+import { useBugs } from '../features/bugs/api.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
 import { ENVIRONMENT_LABEL, RANGES, RANGE_LABEL } from '../lib/constants.js'
@@ -202,9 +202,10 @@ export function OverviewPage() {
   const bugs = useBugs()
   const m = metrics.data
 
-  useBugsChanged(bugs.reload)
-
-  const refresh = () => metrics.reload()
+  const refresh = () => {
+    void metrics.refetch()
+    void bugs.refetch()
+  }
   const changeRange = (value) => {
     setRange(value)
     update({ dashboardRange: value })
@@ -222,7 +223,7 @@ export function OverviewPage() {
         actions={
           <>
             <SegmentedControl label="Time range" value={range} onChange={changeRange} options={RANGE_OPTIONS} size="sm" />
-            <Button variant="ghost" size="sm" onClick={refresh} loading={metrics.loading} aria-label="Refresh system data">
+            <Button variant="ghost" size="sm" onClick={refresh} loading={metrics.isFetching} aria-label="Refresh system data">
               <RefreshCw />
               <span className="hidden sm:inline">Refresh</span>
             </Button>
@@ -234,7 +235,7 @@ export function OverviewPage() {
         <Panel>
           <ErrorState title="Could not load the dashboard" error={metrics.error} onRetry={refresh} />
         </Panel>
-      ) : !m || (bugs.loading && !bugs.data) ? (
+      ) : !m || bugs.isPending ? (
         <OverviewSkeleton />
       ) : (
         <>

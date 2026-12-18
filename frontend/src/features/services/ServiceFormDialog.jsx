@@ -5,7 +5,7 @@ import { Field, Input, Select, Textarea } from '../../components/ui/Form.jsx'
 import { envOptions, methodOptions } from './options.js'
 import { validateService, slugify } from '../../lib/validation.js'
 import { useToasts } from '../../hooks/useToasts.js'
-import { serviceMutations } from './api.js'
+import { useCreateService, useUpdateService } from './api.js'
 
 const BLANK = {
   name: '',
@@ -80,6 +80,8 @@ export function ServiceFormDialog({ open, service = null, existing = [], onClose
 
 function ServiceFormFields({ formId, service, existing, setSaving, onSaved, onClose }) {
   const toasts = useToasts()
+  const createService = useCreateService()
+  const updateService = useUpdateService()
   const [form, setForm] = useState(() => (service ? fromService(service) : BLANK))
   const [errors, setErrors] = useState({})
   const editing = Boolean(service)
@@ -107,8 +109,8 @@ function ServiceFormFields({ formId, service, existing, setSaving, onSaved, onCl
     setSaving(true)
     try {
       const result = editing
-        ? await serviceMutations.update(service.id, local.value)
-        : await serviceMutations.create(local.value)
+        ? await updateService.mutateAsync({ id: service.id, data: local.value })
+        : await createService.mutateAsync(local.value)
       toasts.success(editing ? 'Service updated' : 'Service added', `${result.service.name} · ${result.service.environment}`)
       onSaved?.(result.service, { created: !editing })
       onClose()

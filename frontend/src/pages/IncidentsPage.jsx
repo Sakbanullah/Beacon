@@ -97,10 +97,10 @@ export function IncidentsPage() {
           {incidents.data && <span className="tnum hidden text-xs text-faint md:inline">{visible.length} shown</span>}
         </Toolbar>
 
-        {incidents.loading && !incidents.data ? (
+        {incidents.isPending ? (
           <TableSkeleton rows={8} cols={5} />
         ) : incidents.error ? (
-          <ErrorState title="Could not load incidents" error={incidents.error} onRetry={incidents.reload} />
+          <ErrorState title="Could not load incidents" error={incidents.error} onRetry={() => void incidents.refetch()} />
         ) : visible.length === 0 ? (
           <EmptyState
             icon={ShieldCheck}
@@ -150,7 +150,6 @@ export function IncidentsPage() {
         <IncidentDetailDialog
           incident={selected}
           onClose={closeIncident}
-          onChanged={() => incidents.reload()}
         />
       )}
     </div>

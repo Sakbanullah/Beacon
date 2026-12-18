@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { bugService } from '../../services/bugService.js'
 import { useToasts } from '../../hooks/useToasts.js'
-import { bugMutations } from './api.js'
 
 const POLL_MS = 5000
 let polling = false
@@ -11,6 +12,7 @@ let polling = false
  */
 export function useBugInbox() {
   const toasts = useToasts()
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     if (!import.meta.env.DEV) return undefined
@@ -23,9 +25,10 @@ export function useBugInbox() {
         const response = await fetch('/api/bugs/inbox')
         if (!response.ok) return
         const { items } = await response.json()
+        let created = false
         for (const item of items ?? []) {
           if (cancelled) return
-          const result = await bugMutations.create({
+          const result = await bugService.createBug({
             project: item.project,
             title: item.title,
             description: item.description,
@@ -38,8 +41,10 @@ export function useBugInbox() {
             body: JSON.stringify({ id: item.id }),
           })
           if (result?.errors) continue
+          created = true
           toasts.success('Bug reported by agent', `${item.project}: ${item.title}`)
         }
+        if (created) void queryClient.invalidateQueries({ queryKey: ['bugs'] })
       } catch {
         // Dev bridge unavailable; the next tick retries.
       } finally {
@@ -53,5 +58,5 @@ export function useBugInbox() {
       cancelled = true
       clearInterval(id)
     }
-  }, [toasts])
+  }, [toasts, queryClient])
 }

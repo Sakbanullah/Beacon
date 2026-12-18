@@ -97,10 +97,10 @@ export function HistoryPage() {
           />
         </Toolbar>
 
-        {query.loading && !query.data ? (
+        {query.isPending ? (
           <TableSkeleton rows={10} cols={6} />
         ) : query.error ? (
-          <ErrorState title="Could not load check history" error={query.error} onRetry={query.reload} />
+          <ErrorState title="Could not load check history" error={query.error} onRetry={() => void query.refetch()} />
         ) : rows.length === 0 ? (
           <EmptyState
             icon={HistoryIcon}

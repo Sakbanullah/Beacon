@@ -10,7 +10,7 @@ import { SegmentedControl } from '../components/ui/Form.jsx'
 import { ConfirmDialog } from '../components/ui/Dialog.jsx'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/ui/States.jsx'
 import { envOptions, statusOptions } from '../features/services/options.js'
-import { useServices, serviceMutations } from '../features/services/api.js'
+import { useToggleServiceMonitoring, useDeleteService, useServices } from '../features/services/api.js'
 import { ServiceTable } from '../features/services/ServiceTable.jsx'
 import { ServiceCards } from '../features/services/ServiceCards.jsx'
 import { ServiceFormDialog } from '../features/services/ServiceFormDialog.jsx'
@@ -44,6 +44,8 @@ export function ServicesPage({ createOnLoad = false }) {
     [debouncedSearch, status, environment, sort],
   )
   const servicesQuery = useServices(query)
+  const toggleService = useToggleServiceMonitoring()
+  const deleteService = useDeleteService()
 
   const changeFilter = (setter) => (value) => {
     setter(value)
@@ -71,14 +73,12 @@ export function ServicesPage({ createOnLoad = false }) {
   const toggleMonitoring = async (service) => {
     setBusyId(service.id)
     try {
+      await toggleService.mutateAsync(service)
       if (service.status === 'paused') {
-        await serviceMutations.resume(service.id)
         toasts.success('Monitoring resumed', `${service.name} is being probed again.`)
       } else {
-        await serviceMutations.pause(service.id)
         toasts.info('Monitoring paused', `${service.name} will not raise new incidents.`)
       }
-      servicesQuery.reload()
     } catch (error) {
       toasts.error('Could not change monitoring state', error.message)
     } finally {
@@ -89,10 +89,9 @@ export function ServicesPage({ createOnLoad = false }) {
   const confirmDelete = async () => {
     if (!deleting) return
     try {
-      await serviceMutations.remove(deleting.id)
+      await deleteService.mutateAsync(deleting.id)
       toasts.success('Service deleted', `${deleting.name} was removed from monitoring.`)
       setDeleting(null)
-      servicesQuery.reload()
     } catch (error) {
       toasts.error('Could not delete service', error.message)
     }
@@ -170,10 +169,10 @@ export function ServicesPage({ createOnLoad = false }) {
           <span className="tnum ml-auto hidden text-xs text-faint sm:inline">{all.length} total</span>
         </Toolbar>
 
-        {servicesQuery.loading && !servicesQuery.data ? (
+        {servicesQuery.isPending ? (
           <TableSkeleton rows={8} cols={7} />
         ) : servicesQuery.error ? (
-          <ErrorState title="Could not load services" error={servicesQuery.error} onRetry={servicesQuery.reload} />
+          <ErrorState title="Could not load services" error={servicesQuery.error} onRetry={() => void servicesQuery.refetch()} />
         ) : all.length === 0 ? (
           <EmptyState
             icon={ServerCrash}
@@ -224,7 +223,6 @@ export function ServicesPage({ createOnLoad = false }) {
           setEditing(null)
         }}
         onSaved={(service, { created }) => {
-          servicesQuery.reload()
           if (created) navigate(`/services/${service.id}`)
         }}
       />

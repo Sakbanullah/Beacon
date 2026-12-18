@@ -5,7 +5,7 @@ import { Sidebar } from './Sidebar.jsx'
 import { ThemeToggle } from '../components/ui/ThemeToggle.jsx'
 import { StatusDot } from '../components/ui/Badge.jsx'
 import { useIncidents } from '../features/incidents/api.js'
-import { useBugs, useBugsChanged } from '../features/bugs/api.js'
+import { useBugs } from '../features/bugs/api.js'
 import { useBugInbox } from '../features/bugs/useBugInbox.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatTime } from '../lib/format.js'
@@ -17,7 +17,6 @@ export function AppLayout() {
   const { settings } = useSettings()
   const [now, setNow] = useState(() => Date.now())
 
-  useBugsChanged(bugs.reload)
   useBugInbox()
 
   // The header clock must not freeze at session start.
