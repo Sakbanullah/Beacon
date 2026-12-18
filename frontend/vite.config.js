@@ -106,11 +106,34 @@ export default defineConfig(({ mode }) => {
       return ''
     }
   })()
-  const connectSources = [apiOrigin, env.VITE_CSP_CONNECT_SRC].filter(Boolean).join(' ')
+  const devApiOrigin = (() => {
+    try {
+      return new URL(process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8081').origin
+    } catch {
+      return 'http://127.0.0.1:8081'
+    }
+  })()
+  const connectSources = [apiOrigin, env.VITE_CSP_CONNECT_SRC, devApiOrigin].filter(Boolean).join(' ')
+
+  // VITE_API_BASE_URL is baked into the browser bundle. Keep the dev proxy on the
+  // Vite origin; an absolute localhost API URL breaks cookies when the page is
+  // opened through 127.0.0.1 and makes the built SPA non-portable.
+  const publicApiBase = /^https?:\/\//.test(String(env.VITE_API_BASE_URL ?? '')) ? '/api' : (env.VITE_API_BASE_URL ?? '/api')
 
   return {
     envDir,
+    define: {
+      'import.meta.env.VITE_API_BASE_URL': JSON.stringify(publicApiBase),
+    },
     plugins: [react(), cspPlugin(connectSources), bugInboxBridge()],
+    server: {
+      proxy: {
+        '/api': {
+          target: process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8081',
+          changeOrigin: true,
+        },
+      },
+    },
     build: {
       rolldownOptions: {
         output: {
