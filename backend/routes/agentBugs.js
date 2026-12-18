@@ -7,7 +7,7 @@ const { logActivity } = require('../lib/audit.js')
 
 async function findAgent(db, providedKey) {
   if (!providedKey) return null
-  const rows = await db.withClient(async (client) => {
+  const { rows } = await db.withClient(async (client) => {
     const result = await client.query(
       `select id, name, allowed_projects
          from public.agent_credentials
@@ -17,12 +17,12 @@ async function findAgent(db, providedKey) {
     if (result.rows[0]) {
       await client.query('update public.agent_credentials set last_used_at = now() where id = $1', [result.rows[0].id])
     }
-    return result.rows
+    return result
   })
   return rows[0] ?? null
 }
 
-async function handleAgentBugs(req, res, { supabase, db, config, requestId }) {
+async function handleAgentBugs(req, res, { db, bugs, config, requestId }) {
   const agent = await findAgent(db, req.headers['x-beacon-agent-key'])
   if (!agent) return sendError(res, 401, 'unauthenticated', 'Invalid agent key.', { requestId })
   if (req.method !== 'POST') return sendError(res, 404, 'not_found', 'Endpoint not found.', { requestId })
@@ -40,21 +40,16 @@ async function handleAgentBugs(req, res, { supabase, db, config, requestId }) {
     return sendError(res, 403, 'forbidden', 'Agent is not allowed to report for this project.', { requestId })
   }
 
-  const { data, error } = await supabase
-    .from('bugs')
-    .insert({ ...checked.value, source: 'agent' })
-    .select()
-    .single()
-  if (error) return sendError(res, 500, 'internal', 'Internal server error.', { requestId })
-  await logActivity(supabase, {
+  const row = await bugs.createBug(checked.value, 'agent')
+  await logActivity(db, {
     actor: 'agent',
     action: 'created',
     entity: 'bug',
-    entityId: data.id,
-    message: data.title,
+    entityId: row.id,
+    message: row.title,
     metadata: { agentId: agent.id, agentName: agent.name },
   })
-  return sendJson(res, 201, { bug: toPublicBug({ ...data, bug_notes: [] }) })
+  return sendJson(res, 201, { bug: toPublicBug({ ...row, bug_notes: [] }) })
 }
 
-module.exports = { handleAgentBugs }
+module.exports = { handleAgentBugs, findAgent }

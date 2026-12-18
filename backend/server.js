@@ -10,6 +10,7 @@ const { handleAuth } = require('./routes/auth.js')
 const { handleBugs } = require('./routes/bugs.js')
 const { handleAgentBugs } = require('./routes/agentBugs.js')
 const { createDb } = require('./lib/db.js')
+const { createBugRepository } = require('./lib/bugRepository.js')
 const { rateLimit } = require('./lib/rateLimit.js')
 const { sessionStore } = require('./lib/sessions.js')
 const { clientIp, isHttps } = require('./lib/clientIp.js')
@@ -18,9 +19,11 @@ function createServer(deps = {}) {
   const config = deps.config ?? loadConfig()
   const supabase = deps.supabase ?? createSupabase(config)
   const db = deps.db ?? createDb(config)
+  const bugs = deps.bugs ?? createBugRepository(db)
   const sessions = deps.sessions ?? sessionStore(db)
   const requireSession = requireAuth(sessions)
   const applyCors = cors(config)
+  const ownedDb = !deps.db && typeof db.end === 'function' ? db : null
 
   function securityHeaders(req, res) {
     res.setHeader('X-Content-Type-Options', 'nosniff')
@@ -37,7 +40,7 @@ function createServer(deps = {}) {
     }
   }
 
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
     const requestId = req.headers['x-request-id'] || randomUUID()
     res.setHeader('X-Request-Id', requestId)
     securityHeaders(req, res)
@@ -67,7 +70,7 @@ function createServer(deps = {}) {
         return sendError(res, 429, 'rate_limited', 'Too many agent reports.', { requestId })
       }
 
-      const ctx = { req, res, pathname, config, supabase, db, sessions, session, requestId }
+      const ctx = { req, res, pathname, config, supabase, db, bugs, sessions, session, requestId }
 
       if (isHealth) {
         return sendJson(res, 200, { status: 'ok', service: 'beacon-api' })
@@ -90,6 +93,8 @@ function createServer(deps = {}) {
       return sendError(res, status, code, message, { requestId })
     }
   })
+  server.beaconDb = ownedDb
+  return server
 }
 
 module.exports = { createServer }
@@ -97,6 +102,19 @@ module.exports = { createServer }
 if (require.main === module) {
   const config = loadConfig()
   const server = createServer({ config })
+  let closing = false
+  const shutdown = async (signal) => {
+    if (closing) return
+    closing = true
+    void signal
+    server.close(async () => {
+      const db = ownedDb
+      if (db && typeof db.end === 'function') await db.end()
+      process.exit(0)
+    })
+  }
+  process.on('SIGINT', () => shutdown('SIGINT'))
+  process.on('SIGTERM', () => shutdown('SIGTERM'))
   server.listen(config.port, () => {
     console.log(JSON.stringify({ level: 'info', message: 'Beacon API listening', port: config.port, env: config.env }))
   })

@@ -1,4 +1,4 @@
-/** Bug handlers backed by Supabase PostgREST, matching frontend bugService shape. */
+/** Bug handlers backed by Supabase PostgreSQL, matching frontend bugService shape. */
 const { sendJson, sendError, readJson } = require('../lib/http.js')
 const { validateBug, validateBugNote, STATUSES } = require('../lib/validation.js')
 const { toPublicBug, toPublicNote } = require('../lib/bugMapper.js')
@@ -8,76 +8,47 @@ function safeMessage(error) {
   return error?.status === 500 ? 'Internal server error.' : error?.message ?? 'Request failed.'
 }
 
-function escapeFilter(value) {
-  return String(value).replace(/([%,.\\])/g, '\\$1')
-}
-
-async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
+async function handleBugs(req, res, { db, bugs, config, pathname, requestId }) {
   const segments = pathname.split('/').filter(Boolean)
   const id = segments[2]
   const action = segments[3]
 
   if (req.method === 'GET' && !id) {
-    let query = supabase.from('bugs').select('*, bug_notes(*)')
     const url = new URL(req.url, 'http://localhost')
-    const status = url.searchParams.get('status')
-    const project = url.searchParams.get('project')
-    const search = url.searchParams.get('search')
-    const sort = url.searchParams.get('sort') ?? 'updated_at'
-    const order = url.searchParams.get('order') === 'asc'
-    const columnMap = {
-      title: 'title',
-      project: 'project',
-      status: 'status',
-      createdAt: 'created_at',
-      updatedAt: 'updated_at',
+    const query = {
+      status: url.searchParams.get('status'),
+      project: url.searchParams.get('project'),
+      search: url.searchParams.get('search'),
+      sort: url.searchParams.get('sort') ?? 'updated_at',
+      order: url.searchParams.get('order') === 'asc' ? 'asc' : 'desc',
     }
-    if (status && STATUSES.includes(status)) query = query.eq('status', status)
-    if (project) query = query.eq('project', project)
-    if (search) {
-      const term = escapeFilter(search)
-      query = query.or(`title.ilike.*${term}*,description.ilike.*${term}*`)
-    }
-    const { data, error } = await query.order(columnMap[sort] ?? 'updated_at', { ascending: order })
-    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
-    return sendJson(res, 200, (data ?? []).map(toPublicBug))
+    const rows = await bugs.listBugs(query)
+    return sendJson(res, 200, rows)
   }
 
   if (req.method === 'GET' && id) {
-    const { data, error } = await supabase.from('bugs').select('*, bug_notes(*)').eq('id', id).maybeSingle()
-    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
-    if (!data) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
-    return sendJson(res, 200, toPublicBug(data))
+    const bug = await bugs.getBug(id)
+    if (!bug) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
+    return sendJson(res, 200, bug)
   }
 
   if (req.method === 'POST' && !id) {
     const body = await readJson(req, config.bodyLimitBytes)
     const checked = validateBug(body)
     if (!checked.valid) return sendError(res, 422, 'validation_failed', 'Some fields are invalid.', { fieldErrors: checked.errors, requestId })
-    const { data, error } = await supabase
-      .from('bugs')
-      .insert({ ...checked.value, source: 'manual' })
-      .select()
-      .single()
-    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
-    await logActivity(supabase, { actor: 'owner', action: 'created', entity: 'bug', entityId: data.id, message: data.title })
-    return sendJson(res, 201, { bug: toPublicBug({ ...data, bug_notes: [] }) })
+    const row = await bugs.createBug(checked.value, 'manual')
+    await logActivity(db, { actor: 'owner', action: 'created', entity: 'bug', entityId: row.id, message: row.title })
+    return sendJson(res, 201, { bug: toPublicBug({ ...row, bug_notes: [] }) })
   }
 
   if (req.method === 'PUT' && id) {
     const body = await readJson(req, config.bodyLimitBytes)
     const checked = validateBug(body)
     if (!checked.valid) return sendError(res, 422, 'validation_failed', 'Some fields are invalid.', { fieldErrors: checked.errors, requestId })
-    const { data, error } = await supabase
-      .from('bugs')
-      .update({ ...checked.value, updated_at: new Date().toISOString() })
-      .eq('id', id)
-      .select('*, bug_notes(*)')
-      .maybeSingle()
-    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
-    if (!data) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
-    await logActivity(supabase, { actor: 'owner', action: 'updated', entity: 'bug', entityId: data.id, message: data.title })
-    return sendJson(res, 200, { bug: toPublicBug(data) })
+    const bug = await bugs.updateBug(id, checked.value)
+    if (!bug) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
+    await logActivity(db, { actor: 'owner', action: 'updated', entity: 'bug', entityId: bug.id, message: bug.title })
+    return sendJson(res, 200, { bug })
   }
 
   if (req.method === 'PATCH' && id && action === 'status') {
@@ -85,38 +56,26 @@ async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
     if (!STATUSES.includes(body.status)) {
       return sendError(res, 422, 'validation_failed', 'Choose a valid status.', { fieldErrors: { status: 'Choose a valid status.' }, requestId })
     }
-    const { data, error } = await supabase
-      .from('bugs')
-      .update({ status: body.status, updated_at: new Date().toISOString() })
-      .eq('id', id)
-      .select('*, bug_notes(*)')
-      .maybeSingle()
-    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
-    if (!data) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
-    await logActivity(supabase, { actor: 'owner', action: 'statusChanged', entity: 'bug', entityId: data.id, message: `${data.title} → ${body.status}` })
-    return sendJson(res, 200, toPublicBug(data))
+    const bug = await bugs.setBugStatus(id, body.status)
+    if (!bug) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
+    await logActivity(db, { actor: 'owner', action: 'statusChanged', entity: 'bug', entityId: bug.id, message: `${bug.title} → ${body.status}` })
+    return sendJson(res, 200, bug)
   }
 
   if (req.method === 'POST' && id && action === 'notes') {
     const body = await readJson(req, config.bodyLimitBytes)
     const checked = validateBugNote(body)
     if (!checked.valid) return sendError(res, 422, 'validation_failed', 'Some fields are invalid.', { fieldErrors: checked.errors, requestId })
-    const { data, error } = await supabase
-      .from('bug_notes')
-      .insert({ bug_id: id, body: checked.value.body })
-      .select()
-      .single()
-    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
-    await supabase.from('bugs').update({ updated_at: new Date().toISOString() }).eq('id', id)
-    await logActivity(supabase, { actor: 'owner', action: 'noteAdded', entity: 'bug', entityId: id })
-    return sendJson(res, 201, { note: toPublicNote(data) })
+    const note = await bugs.addBugNote(id, checked.value.body)
+    if (!note) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
+    await logActivity(db, { actor: 'owner', action: 'noteAdded', entity: 'bug', entityId: id })
+    return sendJson(res, 201, { note: toPublicNote(note) })
   }
 
   if (req.method === 'DELETE' && id) {
-    const { data, error } = await supabase.from('bugs').delete().eq('id', id).select('id').maybeSingle()
-    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
-    if (!data) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
-    await logActivity(supabase, { actor: 'owner', action: 'deleted', entity: 'bug', entityId: data.id })
+    const deleted = await bugs.deleteBug(id)
+    if (!deleted) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
+    await logActivity(db, { actor: 'owner', action: 'deleted', entity: 'bug', entityId: id })
     res.writeHead(204)
     return res.end()
   }
@@ -124,4 +83,4 @@ async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
   return sendError(res, 404, 'not_found', 'Endpoint not found.', { requestId })
 }
 
-module.exports = { handleBugs }
+module.exports = { handleBugs, safeMessage }
