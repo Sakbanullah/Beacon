@@ -5,14 +5,20 @@ const { loadConfig } = require('./config/config.js')
 const { createSupabase } = require('./lib/supabase.js')
 const { sendJson, sendError } = require('./lib/http.js')
 const { cors } = require('./middleware/cors.js')
+const { requireAuth } = require('./middleware/auth.js')
 const { requireCsrf } = require('./middleware/csrf.js')
 const { handleAuth } = require('./routes/auth.js')
 const { handleBugs } = require('./routes/bugs.js')
 const { handleAgentBugs } = require('./routes/agentBugs.js')
+const { createDb } = require('./lib/db.js')
 const { rateLimit } = require('./lib/rateLimit.js')
+const { sessionStore } = require('./lib/sessions.js')
 
 const config = loadConfig()
 const supabase = createSupabase(config)
+const db = createDb(config)
+const sessions = sessionStore(db)
+const requireSession = requireAuth(sessions)
 const applyCors = cors(config)
 
 function securityHeaders(res) {
@@ -33,17 +39,23 @@ const server = http.createServer(async (req, res) => {
 
   const isAgent = pathname.startsWith('/api/agent/')
   const isLogin = pathname === '/api/auth/login' && req.method === 'POST'
+  const isHealth = pathname === '/api/health' && req.method === 'GET'
   const mutating = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)
 
-  if (mutating && !isAgent && !isLogin && !requireCsrf(req, res, requestId)) return
-  if (isLogin && !rateLimit(`login:${req.socket.remoteAddress}`, { limit: 5, windowMs: 5 * 60_000 })) {
+  let session = null
+  if (!isAgent && !isLogin && !isHealth) {
+    session = await requireSession(req, res, { requestId })
+    if (!session) return
+  }
+  if (mutating && !isAgent && !isLogin && !isHealth && !requireCsrf(req, res, requestId, session, session?.csrfHash)) return
+  if (isLogin && !(await rateLimit(db, `login:${req.socket.remoteAddress}`, { limit: 5, windowMs: 5 * 60_000 }))) {
     return sendError(res, 429, 'rate_limited', 'Too many login attempts.', { requestId })
   }
-  if (isAgent && !rateLimit(`agent:${req.socket.remoteAddress}`, { limit: 20, windowMs: 60_000 })) {
+  if (isAgent && !(await rateLimit(db, `agent:${req.socket.remoteAddress}`, { limit: 20, windowMs: 60_000 }))) {
     return sendError(res, 429, 'rate_limited', 'Too many agent reports.', { requestId })
   }
 
-  const ctx = { req, res, pathname, config, supabase, requestId }
+  const ctx = { req, res, pathname, config, supabase, db, sessions, session, requestId }
 
   try {
     if (pathname === '/api/health' && req.method === 'GET') {

@@ -4,13 +4,8 @@ const { validateBug, validateBugNote, STATUSES } = require('../lib/validation.js
 const { toPublicBug, toPublicNote } = require('../lib/bugMapper.js')
 const { logActivity } = require('../lib/audit.js')
 
-function requireSession(req, res, requestId) {
-  const cookieHeader = req.headers.cookie ?? ''
-  if (!cookieHeader.includes('beacon_session=') || !cookieHeader.includes('beacon_csrf=')) {
-    sendError(res, 401, 'unauthenticated', 'Authentication required.', { requestId })
-    return null
-  }
-  return true
+function safeMessage(error) {
+  return error?.status === 500 ? 'Internal server error.' : error?.message ?? 'Request failed.'
 }
 
 function escapeFilter(value) {
@@ -18,8 +13,6 @@ function escapeFilter(value) {
 }
 
 async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
-  if (!requireSession(req, res, requestId)) return
-
   const segments = pathname.split('/').filter(Boolean)
   const id = segments[2]
   const action = segments[3]
@@ -46,13 +39,13 @@ async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
       query = query.or(`title.ilike.*${term}*,description.ilike.*${term}*`)
     }
     const { data, error } = await query.order(columnMap[sort] ?? 'updated_at', { ascending: order })
-    if (error) return sendError(res, 500, 'internal', error.message, { requestId })
+    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
     return sendJson(res, 200, (data ?? []).map(toPublicBug))
   }
 
   if (req.method === 'GET' && id) {
     const { data, error } = await supabase.from('bugs').select('*, bug_notes(*)').eq('id', id).maybeSingle()
-    if (error) return sendError(res, 500, 'internal', error.message, { requestId })
+    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
     if (!data) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
     return sendJson(res, 200, toPublicBug(data))
   }
@@ -66,7 +59,7 @@ async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
       .insert({ ...checked.value, source: 'manual' })
       .select()
       .single()
-    if (error) return sendError(res, 500, 'internal', error.message, { requestId })
+    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
     await logActivity(supabase, { actor: 'owner', action: 'created', entity: 'bug', entityId: data.id, message: data.title })
     return sendJson(res, 201, { bug: toPublicBug({ ...data, bug_notes: [] }) })
   }
@@ -81,7 +74,7 @@ async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
       .eq('id', id)
       .select('*, bug_notes(*)')
       .maybeSingle()
-    if (error) return sendError(res, 500, 'internal', error.message, { requestId })
+    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
     if (!data) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
     await logActivity(supabase, { actor: 'owner', action: 'updated', entity: 'bug', entityId: data.id, message: data.title })
     return sendJson(res, 200, { bug: toPublicBug(data) })
@@ -98,7 +91,7 @@ async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
       .eq('id', id)
       .select('*, bug_notes(*)')
       .maybeSingle()
-    if (error) return sendError(res, 500, 'internal', error.message, { requestId })
+    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
     if (!data) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
     await logActivity(supabase, { actor: 'owner', action: 'statusChanged', entity: 'bug', entityId: data.id, message: `${data.title} → ${body.status}` })
     return sendJson(res, 200, toPublicBug(data))
@@ -113,7 +106,7 @@ async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
       .insert({ bug_id: id, body: checked.value.body })
       .select()
       .single()
-    if (error) return sendError(res, 500, 'internal', error.message, { requestId })
+    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
     await supabase.from('bugs').update({ updated_at: new Date().toISOString() }).eq('id', id)
     await logActivity(supabase, { actor: 'owner', action: 'noteAdded', entity: 'bug', entityId: id })
     return sendJson(res, 201, { note: toPublicNote(data) })
@@ -121,7 +114,7 @@ async function handleBugs(req, res, { supabase, config, pathname, requestId }) {
 
   if (req.method === 'DELETE' && id) {
     const { data, error } = await supabase.from('bugs').delete().eq('id', id).select('id').maybeSingle()
-    if (error) return sendError(res, 500, 'internal', error.message, { requestId })
+    if (error) return sendError(res, 500, 'internal', safeMessage(error), { requestId })
     if (!data) return sendError(res, 404, 'not_found', 'Bug not found.', { requestId })
     await logActivity(supabase, { actor: 'owner', action: 'deleted', entity: 'bug', entityId: data.id })
     res.writeHead(204)
