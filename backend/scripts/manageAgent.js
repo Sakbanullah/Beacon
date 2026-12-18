@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /** Provision or revoke a per-agent reporting credential. Never prints the token hash. */
 const { Client } = require('pg')
-const { loadRootEnv } = require('../config/env.js')
+const { loadConfig } = require('../config/config.js')
 const { generateSecret, hashSecret } = require('../lib/tokens.js')
 const { createPgSsl } = require('../lib/pgSsl.js')
 
-loadRootEnv()
+const config = loadConfig()
 
 function parse(argv) {
   const out = {}
@@ -26,9 +26,9 @@ function parse(argv) {
 async function main() {
   const args = parse(process.argv.slice(2))
   if (!args.create && !args.revoke) throw new Error('Use --create <name> or --revoke <id>')
-  const connectionString = process.env.SUPABASE_DB_URL
+  const connectionString = config.databaseUrl
   if (!connectionString) throw new Error('SUPABASE_DB_URL is required')
-  const client = new Client({ connectionString, ssl: createPgSsl() })
+  const client = new Client({ connectionString, ssl: createPgSsl(config) })
   await client.connect()
   try {
     if (args.create) {

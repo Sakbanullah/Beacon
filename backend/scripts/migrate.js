@@ -12,21 +12,21 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { Client } = require('pg')
-const { loadRootEnv } = require('../config/env.js')
+const { loadConfig } = require('../config/config.js')
 const { createPgSsl } = require('../lib/pgSsl.js')
 
-loadRootEnv()
+const config = loadConfig()
 
 const MIGRATIONS_DIR = path.join(__dirname, '..', 'migrations')
 const direction = process.argv[2] ?? 'up'
 
 async function main() {
-  const connectionString = process.env.SUPABASE_DB_URL
+  const connectionString = config.databaseUrl
   if (!connectionString) {
     throw new Error('Missing SUPABASE_DB_URL in root .env')
   }
 
-  const client = new Client({ connectionString, ssl: createPgSsl() })
+  const client = new Client({ connectionString, ssl: createPgSsl(config) })
   await client.connect()
 
   try {
