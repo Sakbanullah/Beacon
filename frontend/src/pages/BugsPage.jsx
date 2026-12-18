@@ -8,7 +8,7 @@ import { SearchInput, FilterSelect, Toolbar } from '../components/ui/Controls.js
 import { Table, Th, Td, Pagination } from '../components/ui/Table.jsx'
 import { BugStatusBadge } from '../components/ui/Badge.jsx'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/ui/States.jsx'
-import { useBugs } from '../features/bugs/api.js'
+import { useBugs, useBugsChanged } from '../features/bugs/api.js'
 import { BugFormDialog } from '../features/bugs/BugFormDialog.jsx'
 import { BugDetailDialog } from '../features/bugs/BugDetailDialog.jsx'
 import { useDebounce } from '../hooks/useDebounce.js'
@@ -46,8 +46,15 @@ export function BugsPage() {
     order: sort.order,
   })
 
+  useBugsChanged(query.reload)
+
   const all = query.data ?? []
   const selected = all.find((b) => b.id === selectedId) ?? null
+
+  // Custom projects typed in the form show up in the filter too.
+  const projects = Array.from(
+    new Set([...BUG_PROJECTS, ...all.map((b) => b.project), project].filter(Boolean)),
+  ).sort((a, b) => a.localeCompare(b))
 
   const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE))
   const current = Math.min(page, pages)
@@ -100,7 +107,7 @@ export function BugsPage() {
             label="Project"
             value={project}
             onChange={changeFilter(setProject)}
-            options={BUG_PROJECTS.map((p) => ({ value: p, label: p }))}
+            options={projects.map((p) => ({ value: p, label: p }))}
             allLabel="All projects"
           />
           <SearchInput

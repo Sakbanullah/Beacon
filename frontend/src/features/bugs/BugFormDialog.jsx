@@ -17,6 +17,7 @@ const fromBug = (bug) => ({
 
 export function BugFormDialog({ open, bug = null, onClose, onSaved }) {
   const formId = useId()
+  const projectsListId = useId()
   const [saving, setSaving] = useState(false)
   return (
     <Dialog
@@ -43,6 +44,7 @@ export function BugFormDialog({ open, bug = null, onClose, onSaved }) {
         <BugFormFields
           key={bug?.id ?? 'new'}
           formId={formId}
+          projectsListId={projectsListId}
           bug={bug}
           setSaving={setSaving}
           onSaved={onSaved}
@@ -53,7 +55,7 @@ export function BugFormDialog({ open, bug = null, onClose, onSaved }) {
   )
 }
 
-function BugFormFields({ formId, bug, setSaving, onSaved, onClose }) {
+function BugFormFields({ formId, projectsListId, bug, setSaving, onSaved, onClose }) {
   const toasts = useToasts()
   const [form, setForm] = useState(() => (bug ? fromBug(bug) : BLANK))
   const [errors, setErrors] = useState({})
@@ -94,11 +96,21 @@ function BugFormFields({ formId, bug, setSaving, onSaved, onClose }) {
   return (
     <form id={formId} onSubmit={submit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Project" htmlFor="bug-project" required error={errors.project}>
-          <Select id="bug-project" value={form.project} onChange={set('project')} invalid={Boolean(errors.project)} data-autofocus>
-            <option value="">Choose a project…</option>
-            {BUG_PROJECTS.map((p) => <option key={p} value={p}>{p}</option>)}
-          </Select>
+        <Field label="Project" htmlFor="bug-project" required error={errors.project} hint="Pick a tracked project or type another one.">
+          <Input
+            id="bug-project"
+            value={form.project}
+            onChange={set('project')}
+            invalid={Boolean(errors.project)}
+            list={projectsListId}
+            maxLength={60}
+            placeholder="TryoutSim"
+            autoComplete="off"
+            data-autofocus
+          />
+          <datalist id={projectsListId}>
+            {BUG_PROJECTS.map((p) => <option key={p} value={p} />)}
+          </datalist>
         </Field>
         <Field label="Status" htmlFor="bug-status" error={errors.status}>
           <Select id="bug-status" value={form.status} onChange={set('status')} invalid={Boolean(errors.status)}>
