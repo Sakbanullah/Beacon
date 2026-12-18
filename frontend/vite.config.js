@@ -1,9 +1,39 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { ackInbox, readInbox } from './scripts/bugInbox.mjs'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
+import { dirname, resolve } from 'node:path'
 const require = createRequire(import.meta.url)
 const { isLocalRequest } = require('./localAccess.cjs')
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const envDir = resolve(__dirname, '..')
+
+function cspPlugin(connectSources) {
+  let devServer = null
+  const buildCsp =
+    `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; ` +
+    `img-src 'self' data:; font-src 'self' data:; connect-src 'self' ${connectSources}; ` +
+    `object-src 'none'; base-uri 'self'; form-action 'self'`
+
+  return {
+    name: 'beacon-csp',
+    enforce: 'pre',
+    configureServer(server) {
+      devServer = server
+    },
+    transformIndexHtml(html) {
+      let csp = buildCsp
+      if (devServer) {
+        const port = devServer.config.server.port ?? 5173
+        csp = csp
+          .replace("script-src 'self'", "script-src 'self' 'unsafe-inline'")
+          .replace("connect-src 'self'", `connect-src 'self' ws://localhost:${port} ws://127.0.0.1:${port}`)
+      }
+      return html.replace('%BEACON_CSP%', csp)
+    },
+  }
+}
 
 /** Dev-only bridge that exposes the file inbox to the browser. */
 function bugInboxBridge() {
@@ -66,18 +96,31 @@ function bugInboxBridge() {
   }
 }
 
-// https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), bugInboxBridge()],
-  build: {
-    rolldownOptions: {
-      output: {
-        // Keep the vendor charting library in its own cacheable chunk.
-        manualChunks(id) {
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts'
-          return undefined
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, envDir, 'VITE_')
+  const apiOrigin = (() => {
+    try {
+      const value = env.VITE_API_BASE_URL ?? '/api'
+      return value.startsWith('http') ? new URL(value).origin : ''
+    } catch {
+      return ''
+    }
+  })()
+  const connectSources = [apiOrigin, env.VITE_CSP_CONNECT_SRC].filter(Boolean).join(' ')
+
+  return {
+    envDir,
+    plugins: [react(), cspPlugin(connectSources), bugInboxBridge()],
+    build: {
+      rolldownOptions: {
+        output: {
+          // Keep the vendor charting library in its own cacheable chunk.
+          manualChunks(id) {
+            if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts'
+            return undefined
+          },
         },
       },
     },
-  },
+  }
 })

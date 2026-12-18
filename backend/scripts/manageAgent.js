@@ -3,6 +3,7 @@
 const { Client } = require('pg')
 const { loadRootEnv } = require('../config/env.js')
 const { generateSecret, hashSecret } = require('../lib/tokens.js')
+const { createPgSsl } = require('../lib/pgSsl.js')
 
 loadRootEnv()
 
@@ -27,7 +28,7 @@ async function main() {
   if (!args.create && !args.revoke) throw new Error('Use --create <name> or --revoke <id>')
   const connectionString = process.env.SUPABASE_DB_URL
   if (!connectionString) throw new Error('SUPABASE_DB_URL is required')
-  const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } })
+  const client = new Client({ connectionString, ssl: createPgSsl() })
   await client.connect()
   try {
     if (args.create) {

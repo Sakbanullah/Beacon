@@ -1,11 +1,11 @@
-/** Supabase clients. Service key is server-only; never expose it to the browser. */
+/** Supabase server client. The service key stays server-only. */
 const { createClient } = require('@supabase/supabase-js')
 
 function createSupabase(config) {
   return createClient(config.supabaseUrl, config.supabaseSecretKey, {
     auth: {
-      autoRefreshToken: false,
       persistSession: false,
+      autoRefreshToken: false,
       detectSessionInUrl: false,
     },
   })

@@ -30,13 +30,24 @@ import { ApiError } from '../api.js'
 
 const BASE = import.meta.env?.VITE_API_BASE_URL ?? '/api'
 const TIMEOUT_MS = 15_000
+const HTTP_ADAPTER = import.meta.env?.VITE_DATA_ADAPTER === 'http'
+const SESSION_EVENT = 'beacon:session-expired'
+
+function readCsrfToken() {
+  const raw = globalThis.document?.cookie ?? ''
+  const value = raw
+    .split('; ')
+    .find((row) => row.startsWith('beacon_csrf='))
+    ?.split('=')[1]
+  return value ? decodeURIComponent(value) : null
+}
 
 async function request(path, { method = 'GET', body } = {}) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
   let response
   try {
-    const csrf = globalThis.document?.cookie?.split('; ').find((row) => row.startsWith('beacon_csrf='))?.split('=')[1]
+    const csrf = readCsrfToken()
     const needsCsrf = body !== undefined || ['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)
     response = await fetch(`${BASE}${path}`, {
       method,
@@ -44,7 +55,7 @@ async function request(path, { method = 'GET', body } = {}) {
       headers: {
         Accept: 'application/json',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : null),
-        ...(needsCsrf && csrf ? { 'X-CSRF-Token': decodeURIComponent(csrf) } : null),
+        ...(needsCsrf && csrf ? { 'X-CSRF-Token': csrf } : null),
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
@@ -61,6 +72,9 @@ async function request(path, { method = 'GET', body } = {}) {
   const payload = await response.json().catch(() => null)
   if (!response.ok) {
     const details = payload?.error ?? payload ?? {}
+    if (HTTP_ADAPTER && response.status === 401 && globalThis.window?.CustomEvent) {
+      globalThis.window.dispatchEvent(new CustomEvent(SESSION_EVENT))
+    }
     throw new ApiError(
       response.status,
       details.message ?? `Request failed with status ${response.status}.`,
@@ -96,11 +110,12 @@ export const httpAdapter = {
   getEnvironments: () => request('/environments'),
   getEvents: (limit) => request(`/events${qs({ limit })}`),
   resetDemo: () => Promise.resolve(null),
-  listBugs: (query) => request(`/bugs${qs(query)}`),
-  getBug: (id) => request(`/bugs/${encodeURIComponent(id)}`),
+  listBugs: (query) => request(`/bugs${qs(query)}`),  getBug: (id) => request(`/bugs/${encodeURIComponent(id)}`),
   createBug: (data) => request('/bugs', { method: 'POST', body: data }),
   updateBug: (id, data) => request(`/bugs/${encodeURIComponent(id)}`, { method: 'PUT', body: data }),
   setBugStatus: (id, status) => request(`/bugs/${encodeURIComponent(id)}/status`, { method: 'PATCH', body: { status } }),
   addBugNote: (id, data) => request(`/bugs/${encodeURIComponent(id)}/notes`, { method: 'POST', body: data }),
   deleteBug: (id) => request(`/bugs/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 }
+
+export { SESSION_EVENT }

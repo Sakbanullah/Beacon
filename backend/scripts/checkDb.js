@@ -1,12 +1,13 @@
 const { Client } = require('pg')
 const { loadRootEnv } = require('../config/env.js')
+const { createPgSsl } = require('../lib/pgSsl.js')
 
 loadRootEnv()
 
 async function main() {
   const client = new Client({
     connectionString: process.env.SUPABASE_DB_URL,
-    ssl: { rejectUnauthorized: false },
+    ssl: createPgSsl(),
   })
   await client.connect()
   try {

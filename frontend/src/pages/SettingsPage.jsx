@@ -9,10 +9,12 @@ import { FilterSelect } from '../components/ui/Controls.jsx'
 import { ConfirmDialog } from '../components/ui/Dialog.jsx'
 import { useToasts } from '../hooks/useToasts.js'
 import { useSettings, settingsMutations } from '../features/settings/api.js'
+import { useAuth } from '../app/AuthContext.jsx'
 import { DEFAULT_SETTINGS, isDefault } from '../lib/settings.js'
 
 export function SettingsPage() {
   const { settings, update, reset } = useSettings()
+  const { adapter } = useAuth()
   const toasts = useToasts()
   const navigate = useNavigate()
   const [resetOpen, setResetOpen] = useState(false)
@@ -167,27 +169,31 @@ export function SettingsPage() {
         </Panel>
       </div>
 
-      <Panel className="border-crit/25" title="Demo data" description="This frontend runs on a deterministic mock adapter.">
-        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="max-w-xl text-[13px] leading-relaxed text-muted">
-            Reset restores the seed services, incidents and every preference to their original state. Services you added, edits,
-            pauses and acknowledgements are discarded.
+      {adapter === 'mock' && (
+        <Panel className="border-crit/25" title="Demo data" description="This frontend runs on a deterministic mock adapter.">
+          <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-xl text-[13px] leading-relaxed text-muted">
+              Reset restores the seed services, incidents and every preference to their original state. Services you added, edits,
+              pauses and acknowledgements are discarded.
+            </div>
+            <Button variant="danger" onClick={() => setResetOpen(true)}>
+              <RotateCcw /> Reset demo data
+            </Button>
           </div>
-          <Button variant="danger" onClick={() => setResetOpen(true)}>
-            <RotateCcw /> Reset demo data
-          </Button>
-        </div>
-      </Panel>
+        </Panel>
+      )}
 
-      <ConfirmDialog
-        open={resetOpen}
-        title="Reset all demo data?"
-        description={`Every service change, incident acknowledgement and preference will be discarded. Defaults: ${DEFAULT_SETTINGS.theme} theme, ${DEFAULT_SETTINGS.timestamps} timestamps.`}
-        confirmLabel="Reset everything"
-        loading={busy}
-        onConfirm={resetAll}
-        onCancel={() => setResetOpen(false)}
-      />
+      {adapter === 'mock' && (
+        <ConfirmDialog
+          open={resetOpen}
+          title="Reset all demo data?"
+          description={`Every service change, incident acknowledgement and preference will be discarded. Defaults: ${DEFAULT_SETTINGS.theme} theme, ${DEFAULT_SETTINGS.timestamps} timestamps.`}
+          confirmLabel="Reset everything"
+          loading={busy}
+          onConfirm={resetAll}
+          onCancel={() => setResetOpen(false)}
+        />
+      )}
     </div>
   )
 }

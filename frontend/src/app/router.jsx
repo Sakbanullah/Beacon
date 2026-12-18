@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate, useRouteError } from 'react-router-dom'
+import { RequireAuth } from '../app/RequireAuth.jsx'
 import { AppLayout } from '../layouts/AppLayout.jsx'
 import { OverviewPage } from '../pages/OverviewPage.jsx'
 import { ServicesPage } from '../pages/ServicesPage.jsx'
@@ -9,6 +10,7 @@ import { HistoryPage } from '../pages/HistoryPage.jsx'
 import { EnvironmentsPage } from '../pages/EnvironmentsPage.jsx'
 import { SettingsPage } from '../pages/SettingsPage.jsx'
 import { NotFoundPage } from '../pages/NotFoundPage.jsx'
+import { LoginPage } from '../pages/LoginPage.jsx'
 import { ErrorState } from '../components/ui/States.jsx'
 import { Button } from '../components/ui/Button.jsx'
 
@@ -27,9 +29,10 @@ function RouteError() {
 }
 
 export const router = createBrowserRouter([
+  { path: '/login', element: <LoginPage />, errorElement: <RouteError /> },
   {
     path: '/',
-    element: <AppLayout />,
+    element: <RequireAuth><AppLayout /></RequireAuth>,
     errorElement: <RouteError />,
     children: [
       { index: true, element: <OverviewPage /> },

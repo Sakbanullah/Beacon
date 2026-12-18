@@ -1,6 +1,7 @@
 const fs = require('node:fs')
 const path = require('node:path')
 const { Client } = require('pg')
+const { createPgSsl } = require('../lib/pgSsl.js')
 
 const ROOT = path.resolve(__dirname, '..')
 const files = fs.readdirSync(path.join(ROOT, 'migrations'))
@@ -12,7 +13,7 @@ const connectionString = process.env.SUPABASE_DB_URL
 if (!connectionString) throw new Error('SUPABASE_DB_URL is required to run migrations')
 
 async function main() {
-  const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } })
+  const client = new Client({ connectionString, ssl: createPgSsl() })
   await client.connect()
   try {
     await client.query(`create table if not exists public.schema_migrations (

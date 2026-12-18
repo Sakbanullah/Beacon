@@ -13,6 +13,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { Client } = require('pg')
 const { loadRootEnv } = require('../config/env.js')
+const { createPgSsl } = require('../lib/pgSsl.js')
 
 loadRootEnv()
 
@@ -25,7 +26,7 @@ async function main() {
     throw new Error('Missing SUPABASE_DB_URL in root .env')
   }
 
-  const client = new Client({ connectionString, ssl: { rejectUnauthorized: false } })
+  const client = new Client({ connectionString, ssl: createPgSsl() })
   await client.connect()
 
   try {

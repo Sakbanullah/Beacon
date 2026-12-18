@@ -1,4 +1,5 @@
 import { RouterProvider } from 'react-router-dom'
+import { AuthProvider } from './app/AuthContext.jsx'
 import { router } from './app/router.jsx'
 import { SettingsProvider } from './app/SettingsProvider.jsx'
 import { ThemeTransitionProvider } from './app/ThemeTransitionProvider.jsx'
@@ -9,7 +10,9 @@ export function App() {
     <SettingsProvider>
       <ThemeTransitionProvider>
         <ToastProvider>
-          <RouterProvider router={router} />
+          <AuthProvider>
+            <RouterProvider router={router} />
+          </AuthProvider>
         </ToastProvider>
       </ThemeTransitionProvider>
     </SettingsProvider>
