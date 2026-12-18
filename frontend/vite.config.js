@@ -1,6 +1,9 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { ackInbox, readInbox } from './scripts/bugInbox.mjs'
+import { createRequire } from 'node:module'
+const require = createRequire(import.meta.url)
+const { isLocalRequest } = require('./localAccess.cjs')
 
 /** Dev-only bridge that exposes the file inbox to the browser. */
 function bugInboxBridge() {
@@ -10,6 +13,13 @@ function bugInboxBridge() {
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         const { pathname } = new URL(req.url, 'http://localhost')
+        if (!pathname.startsWith('/api/bugs/inbox')) return next()
+        if (!isLocalRequest(req)) {
+          res.statusCode = 403
+          res.setHeader('Content-Type', 'application/json; charset=utf-8')
+          res.end(JSON.stringify({ error: { code: 'forbidden', message: 'Local access only.' } }))
+          return
+        }
 
         if (pathname === '/api/bugs/inbox' && req.method === 'GET') {
           readInbox().then((items) => {
@@ -21,10 +31,20 @@ function bugInboxBridge() {
 
         if (pathname === '/api/bugs/inbox/ack' && req.method === 'POST') {
           let body = ''
+          let tooLarge = false
           req.on('data', (chunk) => {
-            if (body.length < 16_000) body += chunk
+            if (tooLarge) return
+            body += chunk
+            if (body.length > 16_000) {
+              tooLarge = true
+              res.statusCode = 413
+              res.setHeader('Content-Type', 'application/json; charset=utf-8')
+              res.end(JSON.stringify({ error: { code: 'payload_too_large', message: 'Payload too large.' } }))
+              req.destroy()
+            }
           })
           req.on('end', () => {
+            if (tooLarge) return
             let id = null
             try {
               id = JSON.parse(body).id
