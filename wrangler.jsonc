@@ -1,0 +1,35 @@
+{
+  "name": "beacon",
+  "main": "backend/worker/entry.mjs",
+  "compatibility_date": "2024-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "238635add8dc41f6856557654d454a08"
+    }
+  ],
+  "vars": {
+    "NODE_ENV": "production"
+  },
+  "secrets": {
+    "required": [
+      "SUPABASE_URL",
+      "SUPABASE_PUBLISHABLE_KEY",
+      "SUPABASE_SECRET_KEY",
+      "BEACON_OWNER_EMAIL",
+      "BEACON_ALLOWED_ORIGINS"
+    ]
+  },
+  "assets": {
+    "directory": "./frontend/dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "dev": {
+    "port": 8787
+  }
+}
