@@ -3,8 +3,8 @@ const { sendError } = require('../lib/http.js')
 
 function cors(config) {
   /** @returns {boolean} true when the request may continue. */
-  return (req, res) => {
-    const origin = req.headers.origin
+  return (request, res) => {
+    const origin = request.headers.origin
     const allowed = config.allowedOrigins.includes(origin)
     if (origin && allowed) {
       res.setHeader('Access-Control-Allow-Origin', origin)
@@ -13,7 +13,7 @@ function cors(config) {
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, X-Beacon-Agent-Key, X-Request-Id')
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS')
     }
-    if (req.method === 'OPTIONS') {
+    if (request.method === 'OPTIONS') {
       if (!allowed) sendError(res, 403, 'forbidden', 'Origin not allowed.')
       else {
         res.writeHead(204)

@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
+    "dev:worker": "wrangler dev",
+    "deploy:worker": "wrangler deploy",
     "test": "node --test test/*.test.js",
     "migrate": "node scripts/migrate.js up",
     "migrate:down": "node scripts/migrate.js down",

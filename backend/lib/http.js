@@ -22,29 +22,24 @@ function sendError(res, status, code, message, extra = {}) {
   })
 }
 
-function readJson(req, limitBytes) {
-  return new Promise((resolve, reject) => {
-    let size = 0
-    const chunks = []
-    req.on('data', (chunk) => {
-      size += chunk.length
-      if (size > limitBytes) {
-        reject(Object.assign(new Error('Request body too large.'), { status: 413, code: 'payload_too_large' }))
-        req.destroy()
-        return
-      }
-      chunks.push(chunk)
-    })
-    req.on('end', () => {
-      if (!chunks.length) return resolve({})
-      try {
-        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')))
-      } catch {
-        reject(Object.assign(new Error('Invalid JSON body.'), { status: 400, code: 'invalid_json' }))
-      }
-    })
-    req.on('error', reject)
-  })
+/**
+ * Parse the pre-read request body.
+ *
+ * The body is text captured by lib/httpRequest.js, which works on both Node and
+ * Workers (a Workers stream is not an EventEmitter, so never read it here).
+ */
+function readJson(request, limitBytes) {
+  const raw = request.body
+  if (raw === null || raw === undefined || raw === '') return Promise.resolve({})
+  const size = Buffer.byteLength(raw)
+  if (size > limitBytes) {
+    return Promise.reject(Object.assign(new Error('Request body too large.'), { status: 413, code: 'payload_too_large' }))
+  }
+  try {
+    return Promise.resolve(JSON.parse(raw))
+  } catch {
+    return Promise.reject(Object.assign(new Error('Invalid JSON body.'), { status: 400, code: 'invalid_json' }))
+  }
 }
 
 function safeEqual(a, b) {
@@ -55,11 +50,11 @@ function safeEqual(a, b) {
   return timingSafeEqual(left, right)
 }
 
-function parseCookies(req) {
+function parseCookies(source) {
   const result = {}
-  const raw = req.headers.cookie
+  const raw = typeof source === 'string' ? source : source?.headers?.cookie
   if (!raw) return result
-  for (const part of raw.split(';')) {
+  for (const part of String(raw).split(';')) {
     const index = part.indexOf('=')
     if (index === -1) continue
     const key = part.slice(0, index).trim()

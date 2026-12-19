@@ -2,6 +2,11 @@
 .env.*
 !.env.example
 
+# Wrangler local state and local Worker secrets
+.dev.vars
+.dev.vars.*
+.wrangler/
+
 # Local-only agent instructions
 AGENTS.md
 
@@ -66,3 +71,7 @@ temp/
 *.backup
 dumps/
 backups/
+
+# Local production deployment secrets input
+.prod.secrets
+

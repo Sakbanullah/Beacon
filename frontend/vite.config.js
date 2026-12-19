@@ -25,7 +25,7 @@ function cspPlugin(connectSources) {
   let devServer = null
   const buildCsp =
     `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; ` +
-    `img-src 'self' data:; font-src 'self' data:; connect-src 'self' ${connectSources}; ` +
+    `img-src 'self' data:; font-src 'self' data:; connect-src 'self'${connectSources ? ' ' + connectSources : ''}; ` +
     `object-src 'none'; base-uri 'self'; form-action 'self'`
 
   return {
@@ -108,7 +108,7 @@ function bugInboxBridge() {
   }
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, envDir, 'VITE_')
   const apiOrigin = (() => {
     try {
@@ -118,7 +118,8 @@ export default defineConfig(({ mode }) => {
       return ''
     }
   })()
-  const devApiOrigin = (() => {
+  // Dev-only proxy target; never allowed in the production CSP.
+  const devApiOrigin = command !== 'serve' ? '' : (() => {
     try {
       return new URL(process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:8081').origin
     } catch {
