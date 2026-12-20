@@ -22,7 +22,7 @@ const NAV = [
   { to: '/', label: 'Overview', end: true, icon: LayoutDashboard },
   { to: '/services', label: 'Services', icon: Server },
   { to: '/incidents', label: 'Incidents', icon: AlertTriangle },
-  { to: '/bugs', label: 'Bugs', icon: Bug },
+  { to: '/findings', label: 'Findings', icon: Bug },
   { to: '/history', label: 'History', icon: History },
   { to: '/environments', label: 'Environments', icon: Boxes },
 ]
@@ -118,8 +118,8 @@ export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onClose
             item={item}
             collapsed={rail}
             onNavigate={onCloseMobile}
-            badge={item.to === '/incidents' ? activeIncidents : item.to === '/bugs' ? openBugs : 0}
-            badgeTone={item.to === '/bugs' ? 'info' : 'crit'}
+            badge={item.to === '/incidents' ? activeIncidents : item.to === '/findings' ? openBugs : 0}
+            badgeTone={item.to === '/findings' ? 'info' : 'crit'}
           />
         ))}
       </nav>
@@ -164,7 +164,7 @@ export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onClose
 
   return (
     <>
-      <aside className={cn('hidden shrink-0 border-r border-line bg-surface md:block', collapsed ? 'w-14' : 'w-56')}>
+      <aside className={cn('hidden shrink-0 border-r border-line bg-surface shadow-[1px_0_0_rgb(0_0_0_/_0.03)] md:block', collapsed ? 'w-14' : 'w-56')}>
         {body(collapsed)}
       </aside>
       {mobileOpen && (

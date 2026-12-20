@@ -59,11 +59,11 @@ export function AppLayout() {
             </span>
             {openBugs > 0 && (
               <Link
-                to="/bugs"
+                to="/findings"
                 className="tnum hidden items-center gap-1.5 rounded-full border border-info/25 bg-info/5 px-2 py-1 text-2xs text-info hover:bg-info/10 sm:inline-flex"
-                title="Open bugs"
+                title="Open findings"
               >
-                {openBugs} open bug{openBugs === 1 ? '' : 's'}
+                {openBugs} open finding{openBugs === 1 ? '' : 's'}
               </Link>
             )}
             <span className="tnum hidden text-2xs text-faint lg:inline" title="Local time">

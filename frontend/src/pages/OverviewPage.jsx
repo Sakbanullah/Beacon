@@ -110,11 +110,11 @@ function OpenBugs({ bugs, settings, now }) {
   if (!bugs.length) return null
   return (
     <Panel
-      title={bugs.length === 1 ? 'Open bug' : 'Open bugs'}
+      title={bugs.length === 1 ? 'Open finding' : 'Open findings'}
       description={`${bugs.length} waiting on you`}
       actions={
-        <Link to="/bugs" className="text-xs text-muted hover:text-fg">
-          All bugs
+        <Link to="/findings" className="text-xs text-muted hover:text-fg">
+          All findings
         </Link>
       }
     >
@@ -122,7 +122,7 @@ function OpenBugs({ bugs, settings, now }) {
         {bugs.slice(0, 3).map((bug) => (
           <li key={bug.id}>
             <Link
-              to="/bugs"
+              to="/findings"
               className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-2/50"
             >
               <BugStatusBadge status={bug.status} className="mt-0.5 shrink-0" />
