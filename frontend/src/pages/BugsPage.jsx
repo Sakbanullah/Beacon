@@ -1,12 +1,12 @@
-import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Plus, X, Filter } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { SegmentedControl } from '../components/ui/Form.jsx'
 import { SearchInput, FilterSelect, Toolbar } from '../components/ui/Controls.jsx'
 import { Table, Th, Td, Pagination } from '../components/ui/Table.jsx'
-import { BugStatusBadge } from '../components/ui/Badge.jsx'
+import { BugStatusBadge, SeverityBadge } from '../components/ui/Badge.jsx'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/ui/States.jsx'
 import { useBugs } from '../features/bugs/api.js'
 import { BugFormDialog } from '../features/bugs/BugFormDialog.jsx'
@@ -14,11 +14,23 @@ import { BugDetailDialog } from '../features/bugs/BugDetailDialog.jsx'
 import { useDebounce } from '../hooks/useDebounce.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatTimestamp } from '../lib/format.js'
+import { filterFindings, paginateFindings, projectOptions, FINDING_SEVERITIES } from '../lib/findingFilters.js'
 import {
   BUG_STATUSES,
   BUG_STATUS_LABEL,
-  BUG_PROJECTS,
+  SEVERITY_LABEL,
 } from '../lib/constants.js'
+import { useServices } from '../features/services/api.js'
+
+const SEVERITY_OPTIONS = FINDING_SEVERITIES.map((value) => ({
+  value,
+  label: SEVERITY_LABEL[value] ?? value,
+}))
+
+const toDateTime = (value) => {
+  const d = value ? new Date(value) : null
+  return d && !Number.isNaN(d.getTime()) ? d.toISOString() : undefined
+}
 
 const PAGE_SIZE = 10
 const FILTERS = [
@@ -28,8 +40,10 @@ const FILTERS = [
 
 export function BugsPage() {
   const { settings } = useSettings()
+  const services = useServices()
   const [status, setStatus] = useState('')
   const [project, setProject] = useState('')
+  const [severity, setSeverity] = useState('')
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebounce(search, 150)
   const [sort, setSort] = useState({ key: 'updatedAt', order: 'desc' })
@@ -40,23 +54,40 @@ export function BugsPage() {
 
   const query = useBugs({
     status: status || undefined,
-    project: project || undefined,
     search: debouncedSearch || undefined,
     sort: sort.key,
     order: sort.order,
   })
 
-  const all = query.data ?? []
-  const selected = all.find((b) => b.id === selectedId) ?? null
+  const projects = useMemo(
+    () => projectOptions(services.data ?? [], query.data ?? [], project),
+    [services.data, query.data, project],
+  )
 
-  // Custom projects typed in the form show up in the filter too.
-  const projects = Array.from(
-    new Set([...BUG_PROJECTS, ...all.map((b) => b.project), project].filter(Boolean)),
-  ).sort((a, b) => a.localeCompare(b))
+  const selected = (query.data ?? []).find((b) => b.id === selectedId) ?? null
 
-  const pages = Math.max(1, Math.ceil(all.length / PAGE_SIZE))
-  const current = Math.min(page, pages)
-  const rows = all.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+  const filtered = useMemo(
+    () => filterFindings(query.data ?? [], { project, severity, search: debouncedSearch }),
+    [query.data, project, severity, debouncedSearch],
+  )
+
+  const {
+    rows,
+    page: current,
+    pages,
+  } = useMemo(
+    () => paginateFindings(filtered, page, PAGE_SIZE),
+    [filtered, page],
+  )
+  const hasActiveFilters = Boolean(status || project || severity || search)
+
+  const clearFilters = () => {
+    setStatus('')
+    setProject('')
+    setSeverity('')
+    setSearch('')
+    setPage(1)
+  }
 
   const changeFilter = (setter) => (value) => {
     setter(value)
@@ -84,8 +115,8 @@ export function BugsPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Bug log"
-        description="Personal record of project bugs. Capture them now so they do not disappear tomorrow."
+        title="Findings"
+        description="Personal record of project findings. Capture them now so they do not disappear tomorrow."
         actions={
           <Button variant="primary" onClick={openCreate}>
             <Plus /> Add bug
@@ -94,7 +125,7 @@ export function BugsPage() {
       />
 
       <Panel bodyClassName="">
-        <Toolbar className="border-b border-line">
+        <Toolbar className="border-b border-line bg-surface-2/30">
           <SegmentedControl label="Bug status" value={status} onChange={changeFilter(setStatus)} options={FILTERS} size="sm" />
           <FilterSelect
             label="Project"
@@ -102,59 +133,92 @@ export function BugsPage() {
             onChange={changeFilter(setProject)}
             options={projects.map((p) => ({ value: p, label: p }))}
             allLabel="All projects"
+            className={project ? '!border-accent/60 !text-accent' : undefined}
+          />
+          <FilterSelect
+            label="Severity"
+            value={severity}
+            onChange={changeFilter(setSeverity)}
+            options={SEVERITY_OPTIONS}
+            allLabel="All severities"
+            className={severity ? '!border-accent/60 !text-accent' : undefined}
           />
           <SearchInput
             value={search}
             onChange={changeFilter(setSearch)}
             placeholder="Search title, description or notes…"
-            className="w-full sm:w-72"
+            className="w-full sm:w-64"
           />
+          {hasActiveFilters && (
+            <Button size="sm" variant="ghost" onClick={clearFilters}>
+              <X /> Clear filters
+            </Button>
+          )}
+          {query.data && (
+            <span className="tnum ml-auto text-xs text-faint" title="Matching findings">
+              {filtered.length} shown
+            </span>
+          )}
         </Toolbar>
 
         {query.error ? (
           <ErrorState title="Could not load bugs" error={query.error} onRetry={retry} />
         ) : query.isPending ? (
-          <TableSkeleton rows={8} cols={5} />
+          <TableSkeleton rows={8} cols={3} />
         ) : rows.length === 0 ? (
           <EmptyState
-            title="No bugs here"
-            description={all.length === 0 ? 'Log the first bug so you will not forget it.' : 'No bug matches the current filters.'}
-            action={all.length === 0 ? <Button size="sm" variant="primary" onClick={openCreate}><Plus /> Add bug</Button> : undefined}
+            icon={Filter}
+            title="No findings match these filters"
+            description={hasActiveFilters ? 'Try a different project, severity, status or search.' : 'Log the first finding so you will not forget it.'}
+            action={hasActiveFilters ? <Button size="sm" onClick={clearFilters}>Clear filters</Button> : undefined}
           />
         ) : (
           <>
-            <Table minWidth={720} caption="Logged bugs">
+            <Table minWidth={620} caption="Logged findings" className="findings-table">
+              <colgroup>
+                <col className="w-auto" />
+                <col className="w-28" />
+                <col className="w-32" />
+              </colgroup>
               <thead>
                 <tr>
-                  <Th sortKey="title" sort={sort} onSort={onSort}>Bug</Th>
-                  <Th sortKey="project" sort={sort} onSort={onSort}>Project</Th>
+                  <Th sortKey="title" sort={sort} onSort={onSort}>Finding</Th>
                   <Th sortKey="status" sort={sort} onSort={onSort}>Status</Th>
                   <Th sortKey="updatedAt" sort={sort} onSort={onSort}>Updated</Th>
-                  <Th align="right">Notes</Th>
                 </tr>
               </thead>
               <tbody>
-                {rows.map((bug) => (
-                  <tr
-                    key={bug.id}
-                    tabIndex={0}
-                    data-clickable="true"
-                    onClick={() => setSelectedId(bug.id)}
-                    onKeyDown={(e) => { if (e.key === 'Enter') setSelectedId(bug.id) }}
-                  >
-                    <Td className="max-w-[22rem]">
-                      <p className="truncate font-medium text-fg">{bug.title}</p>
-                      {bug.description && <p className="truncate text-2xs text-faint">{bug.description}</p>}
-                    </Td>
-                    <Td className="whitespace-nowrap text-muted">{bug.project}</Td>
-                    <Td><BugStatusBadge status={bug.status} /></Td>
-                    <Td className="whitespace-nowrap text-muted">{formatTimestamp(bug.updatedAt, settings)}</Td>
-                    <Td align="right" className="tnum text-muted">{bug.notes?.length ?? 0}</Td>
-                  </tr>
-                ))}
+                {rows.map((bug) => {
+                  const selectedRow = bug.id === selectedId
+                  return (
+                    <tr
+                      key={bug.id}
+                      tabIndex={0}
+                      data-clickable="true"
+                      data-selected={selectedRow ? 'true' : undefined}
+                      aria-selected={selectedRow}
+                      onClick={() => setSelectedId(bug.id)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') setSelectedId(bug.id) }}
+                    >
+                      <Td className="max-w-0">
+                        <div className="min-w-0">
+                          <p className="truncate text-2xs leading-4 text-faint">{bug.project}</p>
+                          <p className="truncate font-medium leading-5 text-fg">{bug.title}</p>
+                          <div className="mt-1">
+                            <SeverityBadge severity={effectiveSeverity(bug)} />
+                          </div>
+                        </div>
+                      </Td>
+                      <Td className="align-middle"><BugStatusBadge status={bug.status} className="whitespace-nowrap" /></Td>
+                      <Td className="whitespace-nowrap align-middle text-xs text-muted" title={formatTimestamp(bug.updatedAt, settings)}>
+                        <time dateTime={toDateTime(bug.updatedAt)}>{formatTimestamp(bug.updatedAt, settings)}</time>
+                      </Td>
+                    </tr>
+                  )
+                })}
               </tbody>
             </Table>
-            <Pagination page={current} pages={pages} pageSize={PAGE_SIZE} total={all.length} onPageChange={setPage} />
+            <Pagination page={current} pages={pages} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
           </>
         )}
       </Panel>

@@ -20,6 +20,9 @@ const SEVERITY_STYLE = {
   major: 'text-warn border-warn/40 bg-warn/10',
   minor: 'text-info border-info/35 bg-info/10',
   warning: 'text-muted border-line-strong bg-surface-2',
+  high: 'text-warn border-warn/40 bg-warn/10',
+  medium: 'text-info border-info/35 bg-info/10',
+  low: 'text-idle border-line-strong bg-surface-2',
 }
 
 const INCIDENT_STYLE = {
@@ -44,6 +47,9 @@ const DOT = {
   major: 'bg-warn',
   minor: 'bg-info',
   warning: 'bg-idle',
+  high: 'bg-warn',
+  medium: 'bg-info',
+  low: 'bg-idle',
 }
 
 export function BugStatusBadge({ status, className }) {
@@ -144,4 +150,59 @@ export function Tag({ children }) {
       {children}
     </span>
   )
+}
+
+/**
+ * Neutral metadata label used in dense list rows (category, severity,
+ * confidence, source agent). Tone is conveyed by the text, not by colour.
+ */
+export function MetaBadge({ label, value, tone = 'neutral', className }) {
+  if (value === null || value === undefined || value === '') return null
+  const toneClass = {
+    neutral: 'text-muted border-line-strong bg-surface-2',
+    crit: 'text-crit border-crit/30 bg-crit/5',
+    warn: 'text-warn border-warn/30 bg-warn/5',
+    info: 'text-info border-info/30 bg-info/5',
+    ok: 'text-ok border-ok/30 bg-ok/5',
+  }[tone] ?? 'text-muted border-line-strong bg-surface-2'
+  return (
+    <span
+      className={cn(
+        'inline-flex max-w-full items-center gap-1 rounded border px-1.5 py-px text-2xs leading-4',
+        toneClass,
+        className,
+      )}
+    >
+      {label && <span className="text-faint">{label}</span>}
+      <span className="truncate">{value}</span>
+    </span>
+  )
+}
+
+const SEVERITY_TONE = { critical: 'crit', major: 'warn', high: 'warn', minor: 'info', medium: 'info', warning: 'neutral', low: 'neutral' }
+const CONFIDENCE_TONE = { high: 'ok', medium: 'info', low: 'warn' }
+const humanize = (value) =>
+  typeof value === 'string'
+    ? value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    : value
+
+/** Severity badge tuned for compact rows; accepts both bug and finding scales. */
+export function CompactSeverityBadge({ severity, className }) {
+  if (!severity) return null
+  const tone = SEVERITY_TONE[severity] ?? 'neutral'
+  const label = SEVERITY_LABEL[severity] ?? (typeof severity === 'string' ? severity.charAt(0).toUpperCase() + severity.slice(1) : severity)
+  return <MetaBadge value={label} tone={tone} className={className} />
+}
+
+/** Confidence badge for finding metadata. */
+export function ConfidenceBadge({ confidence, className }) {
+  if (!confidence) return null
+  const label = typeof confidence === 'string' ? confidence.charAt(0).toUpperCase() + confidence.slice(1) : confidence
+  return <MetaBadge label="Confidence" value={label} tone={CONFIDENCE_TONE[confidence] ?? 'neutral'} className={className} />
+}
+
+/** Source of a finding: manual or an agent name. */
+export function SourceBadge({ source, agent, className }) {
+  const value = source === 'agent' ? (agent || 'Agent') : humanize(source)
+  return <MetaBadge value={value} tone="info" className={className} />
 }

@@ -16,6 +16,9 @@ export const SEVERITY_LABEL = {
   major: 'Major',
   minor: 'Minor',
   warning: 'Warning',
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
 }
 
 export const INCIDENT_STATUSES = ['active', 'acknowledged', 'resolved']

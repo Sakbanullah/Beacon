@@ -3,9 +3,10 @@ import { Pencil, Trash2, CheckCircle2, CirclePlay, RotateCcw } from 'lucide-reac
 import { Dialog, ConfirmDialog } from '../../components/ui/Dialog.jsx'
 import { Button } from '../../components/ui/Button.jsx'
 import { Field, Textarea } from '../../components/ui/Form.jsx'
-import { BugStatusBadge } from '../../components/ui/Badge.jsx'
+import { BugStatusBadge, CompactSeverityBadge, ConfidenceBadge, SourceBadge } from '../../components/ui/Badge.jsx'
 import { useToasts } from '../../hooks/useToasts.js'
 import { useSettings } from '../../features/settings/api.js'
+import { effectiveSeverity } from '../../lib/findingFilters.js'
 import { formatTimestamp } from '../../lib/format.js'
 import { validateBugNote } from '../../lib/validation.js'
 import {
@@ -73,7 +74,9 @@ export function BugDetailDialog({ open, bug, onClose, onEdit, onDeleted }) {
   }
 
   const notes = [...(bug.notes ?? [])].reverse()
-
+  const filePaths = bug.filePaths ?? bug.files ?? []
+  const date = bug.updatedAt ? new Date(bug.updatedAt) : null
+  const dateTime = date && !Number.isNaN(date.getTime()) ? date.toISOString() : undefined
   return (
     <>
       <Dialog
@@ -119,9 +122,14 @@ export function BugDetailDialog({ open, bug, onClose, onEdit, onDeleted }) {
         }
       >
         <div className="space-y-5">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <BugStatusBadge status={bug.status} />
-            <span className="text-2xs text-faint">Updated {formatTimestamp(bug.updatedAt, settings)}</span>
+            <CompactSeverityBadge severity={bug.severity ?? effectiveSeverity(bug)} />
+            <ConfidenceBadge confidence={bug.confidence} />
+            <SourceBadge source={bug.source} agent={bug.sourceAgent ?? bug.agentName ?? bug.agent} />
+            <span className="text-2xs text-faint" title={formatTimestamp(bug.updatedAt, settings)}>
+              Updated <time dateTime={dateTime}>{formatTimestamp(bug.updatedAt, settings)}</time>
+            </span>
           </div>
 
           {bug.description ? (
@@ -131,6 +139,19 @@ export function BugDetailDialog({ open, bug, onClose, onEdit, onDeleted }) {
             </div>
           ) : (
             <p className="text-xs text-faint">No description.</p>
+          )}
+
+          {filePaths.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-2xs font-semibold uppercase tracking-wider text-faint">Files</h3>
+              <ul className="space-y-1">
+                {Array.from(new Set(filePaths)).map((path, index) => (
+                  <li key={`${path}-${index}`} className="truncate font-mono text-2xs text-muted" title={path}>
+                    {path}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {bug.status === 'open' && (
