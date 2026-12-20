@@ -66,7 +66,7 @@ export function HistoryPage() {
       />
 
       <Panel bodyClassName="">
-        <Toolbar className="border-b border-line">
+        <Toolbar className="border-b border-line bg-surface-2/30">
           <SegmentedControl label="Time range" value={range} onChange={(v) => { setRange(v); setPage(1) }} options={RANGE_OPTIONS} size="sm" />
           <FilterSelect
             label="Service"

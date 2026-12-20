@@ -120,6 +120,7 @@
 
   .card {
     @apply rounded-xl border border-line/90 bg-surface;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 8px 24px -16px rgb(0 0 0 / 0.14);
     transition: border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
   }
 
@@ -148,8 +149,35 @@
   .table-base tbody tr[data-clickable='true'] {
     @apply cursor-pointer;
   }
+  .table-base tbody tr[data-clickable='true']:focus-visible {
+    @apply outline-none ring-2 ring-inset ring-accent/40;
+  }
+  .table-base tbody tr[data-selected='true'] {
+    @apply bg-accent/[0.08];
+  }
+  .table-base tbody tr[data-selected='true']:hover {
+    @apply bg-accent/[0.12];
+  }
+  .table-base tbody tr[data-selected='true'] td {
+    @apply border-line;
+  }
   .table-base[data-density='compact'] tbody td {
     @apply py-1.5;
+  }
+
+  /* Findings list: give the title most of the width; keep meta columns tight. */
+  .findings-table {
+    table-layout: fixed;
+  }
+  .findings-table thead th:not(:first-child),
+  .findings-table tbody td:not(:first-child) {
+    @apply px-2;
+  }
+  .findings-table tbody td {
+    @apply py-2.5;
+  }
+  .findings-table colgroup col:first-child {
+    width: auto;
   }
 
   .input-base {
@@ -180,12 +208,12 @@
     background-color: color-mix(in srgb, var(--ok) 7%, var(--surface));
   }
   .tint-warn {
-    @apply border-warn/25;
-    background-color: color-mix(in srgb, var(--warn) 7%, var(--surface));
+    @apply border-warn/30;
+    background-color: color-mix(in srgb, var(--warn) 10%, var(--surface));
   }
   .tint-crit {
-    @apply border-crit/25;
-    background-color: color-mix(in srgb, var(--crit) 7%, var(--surface));
+    @apply border-crit/30;
+    background-color: color-mix(in srgb, var(--crit) 10%, var(--surface));
   }
   .tint-idle {
     @apply border-line;

@@ -33,14 +33,14 @@ export function Breadcrumbs({ items }) {
 
 export function PageHeader({ breadcrumbs, title, description, actions, meta }) {
   return (
-    <header className="flex flex-col gap-3 border-b border-line pb-4 md:flex-row md:items-end md:justify-between">
+    <header className="flex flex-col gap-3 border-b border-line pb-5 pt-1 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {breadcrumbs && <Breadcrumbs items={breadcrumbs} />}
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <h1 className="truncate text-lg font-semibold tracking-tight text-fg">{title}</h1>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <h1 className="truncate text-xl font-semibold tracking-tight text-fg md:text-2xl">{title}</h1>
           {meta}
         </div>
-        {description && <p className="mt-1 text-[13px] text-muted">{description}</p>}
+        {description && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2 md:shrink-0">{actions}</div>}
     </header>

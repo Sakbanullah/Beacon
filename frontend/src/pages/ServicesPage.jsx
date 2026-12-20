@@ -137,7 +137,7 @@ export function ServicesPage({ createOnLoad = false }) {
       />
 
       <Panel bodyClassName="">
-        <Toolbar className="border-b border-line">
+        <Toolbar className="border-b border-line bg-surface-2/30">
           <SearchInput value={search} onChange={changeFilter(setSearch)} placeholder="Search name, URL or tag…" className="w-full sm:w-64" />
           <FilterSelect label="Status" value={status} onChange={changeFilter(setStatus)} options={statusOptions} />
           <FilterSelect label="Environment" value={environment} onChange={changeFilter(setEnvironment)} options={envOptions} />

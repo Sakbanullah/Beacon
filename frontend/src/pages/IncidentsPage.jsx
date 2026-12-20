@@ -78,7 +78,7 @@ export function IncidentsPage() {
       />
 
       <Panel bodyClassName="">
-        <Toolbar className="border-b border-line">
+        <Toolbar className="border-b border-line bg-surface-2/30">
           <SegmentedControl label="Incident state" value={status} onChange={setStatus} options={FILTERS} size="sm" />
           <FilterSelect
             label="Severity"
