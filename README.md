@@ -127,7 +127,8 @@ Copy `frontend/scripts/report-bug.mjs` usage into the other project's agent inst
 node D:\Beacon\frontend\scripts\report-bug.mjs \
   --project "Gawe" \
   --title "Login returns 500" \
-  --description "Steps: ... Expected: ... Actual: ... Error: ..."
+  --description "Steps: ... Expected: ... Actual: ... Error: ..." \
+  --severity high
 ```
 
 Rules:
@@ -135,6 +136,7 @@ Rules:
 - `--project` is the project you are working on (e.g. `Gawe`, `TryoutSim`, or a custom name). Beacon creates it if it is new.
 - `--title`: 3–100 characters, what is broken.
 - `--description`: steps to reproduce, expected, actual, exact error text (optional but strongly preferred).
+- `--severity`: `critical`, `high`, `medium` (default) or `low`.
 - One call per bug. Do not report the same bug twice.
 
 The report is queued in `frontend/.beacon/inbox/` and appears in Beacon automatically within ~5 seconds while the Beacon dev server is running. If Beacon is closed, the report waits in the inbox until it opens. The script exits non-zero with field errors when the payload is invalid.
