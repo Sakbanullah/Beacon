@@ -17,6 +17,13 @@ export function Dialog({ open, onClose, title, description, children, footer, si
   const titleId = useId()
   const descriptionId = useId()
   const lastActive = useRef(null)
+  const onCloseRef = useRef(onClose)
+  const dismissibleRef = useRef(dismissible)
+
+  useEffect(() => {
+    onCloseRef.current = onClose
+    dismissibleRef.current = dismissible
+  })
 
   useEffect(() => {
     if (!open) return undefined
@@ -27,9 +34,9 @@ export function Dialog({ open, onClose, title, description, children, footer, si
     first?.focus()
 
     const onKeyDown = (event) => {
-      if (event.key === 'Escape' && dismissible) {
+      if (event.key === 'Escape' && dismissibleRef.current) {
         event.stopPropagation()
-        onClose()
+        onCloseRef.current()
       }
       if (event.key !== 'Tab' || !panel) return
       const nodes = [...panel.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null)
@@ -50,7 +57,7 @@ export function Dialog({ open, onClose, title, description, children, footer, si
       document.body.style.overflow = ''
       lastActive.current?.focus?.()
     }
-  }, [open, onClose, dismissible])
+  }, [open])
 
   if (!open) return null
 
