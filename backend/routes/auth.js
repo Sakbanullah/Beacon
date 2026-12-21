@@ -3,7 +3,9 @@ const { sendJson, sendError, readJson, parseCookies } = require('../lib/http.js'
 const { generateSecret } = require('../lib/tokens.js')
 
 function cookieAttributes(config, { httpOnly, maxAge }) {
-  const parts = [`Path=/`, `Max-Age=${maxAge}`, `SameSite=${config.cookieSameSite}`]
+  const parts = [`Path=/`]
+  if (maxAge !== undefined) parts.push(`Max-Age=${maxAge}`)
+  parts.push(`SameSite=${config.cookieSameSite}`)
   if (config.cookieSecure) parts.push('Secure')
   if (httpOnly) parts.push('HttpOnly')
   if (config.cookieDomain) parts.push(`Domain=${config.cookieDomain}`)
@@ -41,10 +43,13 @@ async function handleAuth(req, res, { pathname, config, requestId, supabase, ses
     if (error) return sendError(res, 401, 'unauthenticated', 'Invalid credentials.', { requestId })
 
     const csrfToken = generateSecret(32)
-    const maxAge = Math.floor(config.sessionTtlMs / 1000)
+    const remember = body.remember === true
+    const ttlMs = remember ? config.rememberSessionTtlMs : config.sessionTtlMs
+    // "Remember me" keeps a persistent cookie; otherwise the cookie dies with the browser.
+    const maxAge = remember ? Math.floor(ttlMs / 1000) : undefined
     const sessionToken = await sessions.createSession({
       csrfToken,
-      ttlMs: config.sessionTtlMs,
+      ttlMs,
       email,
       source: 'owner',
     })
@@ -53,7 +58,7 @@ async function handleAuth(req, res, { pathname, config, requestId, supabase, ses
     return sendJson(res, 200, {
       authenticated: true,
       csrfToken,
-      expiresAt: new Date(Date.now() + config.sessionTtlMs).toISOString(),
+      expiresAt: new Date(Date.now() + ttlMs).toISOString(),
     })
   }
 

@@ -12,6 +12,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [password, setPassword] = useState('')
+  const [remember, setRemember] = useState(false)
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -20,7 +21,7 @@ export function LoginPage() {
     setSubmitting(true)
     setError(null)
     try {
-      await login(password)
+      await login(password, remember)
       setPassword('')
       navigate(safeRedirectPath(location.state?.from), { replace: true })
     } catch (err) {
@@ -56,6 +57,17 @@ export function LoginPage() {
               required
             />
           </Field>
+          <label htmlFor="login-remember" className="flex items-center gap-2 text-xs text-muted">
+            <input
+              id="login-remember"
+              type="checkbox"
+              checked={remember}
+              onChange={(event) => setRemember(event.target.checked)}
+              disabled={submitting}
+              className="size-3.5 rounded border-line-strong bg-surface accent-accent"
+            />
+            Remember me for 7 days
+          </label>
           <Button type="submit" variant="primary" loading={submitting} disabled={!password || submitting}>
             Sign in
           </Button>

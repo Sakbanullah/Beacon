@@ -40,7 +40,7 @@ async function request(path, { method = 'GET', body } = {}) {
 export const authService = {
   getCsrfToken: readCsrfToken,
   getSession: () => request('/auth/me'),
-  login: (password) => request('/auth/login', { method: 'POST', body: { password } }),
+  login: (password, remember = false) => request('/auth/login', { method: 'POST', body: { password, remember: remember === true } }),
   logout: async () => {
     await request('/auth/logout', { method: 'POST' })
   },

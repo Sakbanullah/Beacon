@@ -10,6 +10,7 @@ function baseConfig(overrides = {}) {
     allowedOrigins: [],
     bodyLimitBytes: 32 * 1024,
     sessionTtlMs: 60_000,
+    rememberSessionTtlMs: 604_800_000,
     cookieSameSite: 'Lax',
     cookieSecure: true,
     cookieDomain: '',
@@ -94,6 +95,33 @@ test('login success sets HttpOnly session cookie and readable CSRF cookie', asyn
     const cookies = res.headers['set-cookie']
     assert.ok(cookies.some((value) => /^beacon_session=/.test(value) && /HttpOnly/.test(value)))
     assert.ok(cookies.some((value) => /^beacon_csrf=/.test(value) && !/HttpOnly/.test(value)))
+  } finally {
+    await close(server)
+  }
+})
+
+test('login without remember sets a session cookie and login with remember keeps it for 7 days', async () => {
+  let ttl = null
+  const server = createServer({
+    config: baseConfig({ ownerEmail: 'owner@example.com' }),
+    db: { withClient: async (fn) => fn({ query: async () => ({ rows: [{ hits: 1 }] }) }) },
+    sessions: { createSession: async ({ ttlMs }) => { ttl = ttlMs; return 'session-token' } },
+    supabase: { auth: { signInWithPassword: async () => ({ error: null }) } },
+  })
+  const port = await listen(server)
+  try {
+    const plain = await query(port, '/api/auth/login', { method: 'POST', body: { password: 'correct' } })
+    assert.equal(plain.status, 200)
+    assert.ok(plain.headers['set-cookie'].every((value) => !/Max-Age=/.test(value)))
+    assert.equal(ttl, 60_000)
+
+    const remembered = await query(port, '/api/auth/login', {
+      method: 'POST',
+      body: { password: 'correct', remember: true },
+    })
+    assert.equal(remembered.status, 200)
+    assert.ok(remembered.headers['set-cookie'].every((value) => /Max-Age=604800/.test(value)))
+    assert.equal(ttl, 604_800_000)
   } finally {
     await close(server)
   }

@@ -78,11 +78,11 @@ export function AuthProvider({ children }) {
     return () => globalThis.window?.removeEventListener('beacon:session-expired', onExpired)
   }, [clearExpiryTimer, queryClient])
 
-  const login = useCallback(async (password) => {
+  const login = useCallback(async (password, remember = false) => {
     setStatus('loading')
     setError(null)
     try {
-      await authService.login(password)
+      await authService.login(password, remember)
       const value = await refresh()
       if (!value) throw new Error('Sign in succeeded but the session could not be loaded.')
       return value
