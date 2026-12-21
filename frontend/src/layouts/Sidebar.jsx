@@ -92,7 +92,7 @@ export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onClose
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [mobileOpen, onCloseMobile])
 
-  const collapsed = !wide && settings.sidebarCollapsed
+  const collapsed = wide && settings.sidebarCollapsed
   const rail = !wide || collapsed
 
   const body = (isCollapsed) => (
