@@ -37,6 +37,9 @@ export function ServiceDetailPage() {
   if (query.isPending) {
     return <DetailSkeleton />
   }
+  if (query.error) {
+    return <ErrorState title="Could not load this service" error={query.error} onRetry={() => void query.refetch()} />
+  }
   if (!query.data) {
     return (
       <div className="space-y-4">
@@ -54,9 +57,6 @@ export function ServiceDetailPage() {
         </Panel>
       </div>
     )
-  }
-  if (query.error) {
-    return <ErrorState title="Could not load this service" error={query.error} onRetry={() => void query.refetch()} />
   }
 
   const { service, incidents, availability, response, recentChecks, intervalMinutes } = query.data
