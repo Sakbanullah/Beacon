@@ -1,6 +1,7 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatMs } from '../../lib/format.js'
-import { CHART_COLORS, ChartTooltip, useThemeVersion } from './ChartTheme.jsx'
+import { ChartTooltip } from './ChartTheme.jsx'
+import { CHART_COLORS, useThemeVersion } from './chartTheme.js'
 
 const axisTime = (ts, range) =>
   range === '30d'

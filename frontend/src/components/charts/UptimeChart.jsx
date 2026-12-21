@@ -1,6 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { formatPercent } from '../../lib/format.js'
-import { CHART_COLORS, ChartTooltip, useThemeVersion } from './ChartTheme.jsx'
+import { ChartTooltip } from './ChartTheme.jsx'
+import { CHART_COLORS, useThemeVersion } from './chartTheme.js'
 
 /**
  * Daily uptime bars. The y-axis is zoomed to the interesting band (<100%) so a
