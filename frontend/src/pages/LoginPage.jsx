@@ -1,12 +1,16 @@
 import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { Lock } from 'lucide-react'
 import { Button } from '../components/ui/Button.jsx'
 import { Card } from '../components/ui/Card.jsx'
 import { Field, Input } from '../components/ui/Form.jsx'
 import { useAuth } from '../app/AuthContext.jsx'
+import { safeRedirectPath } from '../lib/navigation.js'
 
 export function LoginPage() {
   const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [submitting, setSubmitting] = useState(false)
@@ -18,6 +22,7 @@ export function LoginPage() {
     try {
       await login(password)
       setPassword('')
+      navigate(safeRedirectPath(location.state?.from), { replace: true })
     } catch (err) {
       setError(err)
     } finally {
