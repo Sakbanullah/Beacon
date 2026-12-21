@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom'
-import { useAuth } from '../app/AuthContext.jsx'
+import { useAuth } from '../app/AuthSessionContext.js'
 import { safeRedirectPath } from '../lib/navigation.js'
 
 /** Keeps /login accessible to guests and redirects signed-in users to where they came from. */

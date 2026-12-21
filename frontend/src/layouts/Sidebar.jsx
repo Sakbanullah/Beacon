@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { cn } from '../components/ui/cn.js'
 import { useSettings } from '../features/settings/api.js'
-import { useAuth } from '../app/AuthContext.jsx'
+import { useAuth } from '../app/AuthSessionContext.js'
 
 const NAV = [
   { to: '/', label: 'Overview', end: true, icon: LayoutDashboard },

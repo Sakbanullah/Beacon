@@ -4,7 +4,7 @@ import { Lock } from 'lucide-react'
 import { Button } from '../components/ui/Button.jsx'
 import { Card } from '../components/ui/Card.jsx'
 import { Field, Input } from '../components/ui/Form.jsx'
-import { useAuth } from '../app/AuthContext.jsx'
+import { useAuth } from '../app/AuthSessionContext.js'
 import { safeRedirectPath } from '../lib/navigation.js'
 
 export function LoginPage() {

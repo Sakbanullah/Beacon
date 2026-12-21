@@ -1,5 +1,5 @@
 import { Navigate, useLocation } from 'react-router-dom'
-import { useAuth } from '../app/AuthContext.jsx'
+import { useAuth } from '../app/AuthSessionContext.js'
 
 export function RequireAuth({ children }) {
   const { status } = useAuth()

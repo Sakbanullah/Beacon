@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { authService } from '../services/authService.js'
-
-const AuthContext = createContext(null)
+import { AuthSessionContext } from './AuthSessionContext.js'
 
 const RECHECK_MS = 60_000
 
@@ -116,11 +115,5 @@ export function AuthProvider({ children }) {
     [status, session, error, login, logout, refresh],
   )
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used inside AuthProvider.')
-  return ctx
+  return <AuthSessionContext.Provider value={value}>{children}</AuthSessionContext.Provider>
 }
