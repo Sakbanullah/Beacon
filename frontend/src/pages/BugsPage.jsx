@@ -12,6 +12,7 @@ import { useBugs } from '../features/bugs/api.js'
 import { BugFormDialog } from '../features/bugs/BugFormDialog.jsx'
 import { BugDetailDialog } from '../features/bugs/BugDetailDialog.jsx'
 import { useDebounce } from '../hooks/useDebounce.js'
+import { useUrlFilters } from '../hooks/useUrlFilters.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatTimestamp } from '../lib/format.js'
 import { effectiveSeverity, filterFindings, paginateFindings, projectOptions, FINDING_SEVERITIES } from '../lib/findingFilters.js'
@@ -41,13 +42,11 @@ const FILTERS = [
 export function BugsPage() {
   const { settings } = useSettings()
   const services = useServices()
-  const [status, setStatus] = useState('')
-  const [project, setProject] = useState('')
-  const [severity, setSeverity] = useState('')
-  const [search, setSearch] = useState('')
+  const { values, patch } = useUrlFilters(['status', 'project', 'severity', 'search', 'sort', 'order', 'page'])
+  const { status, project, severity, search } = values
   const debouncedSearch = useDebounce(search, 150)
-  const [sort, setSort] = useState({ key: 'updatedAt', order: 'desc' })
-  const [page, setPage] = useState(1)
+  const sort = { key: values.sort || 'updatedAt', order: values.order || 'desc' }
+  const page = Number(values.page) > 0 ? Number(values.page) : 1
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [selectedId, setSelectedId] = useState(null)
@@ -81,22 +80,15 @@ export function BugsPage() {
   )
   const hasActiveFilters = Boolean(status || project || severity || search)
 
-  const clearFilters = () => {
-    setStatus('')
-    setProject('')
-    setSeverity('')
-    setSearch('')
-    setPage(1)
-  }
+  const clearFilters = () => patch({ status: '', project: '', severity: '', search: '', page: '' })
 
-  const changeFilter = (setter) => (value) => {
-    setter(value)
-    setPage(1)
-  }
+  const changeFilter = (key) => (value) => patch({ [key]: value, page: '' })
+
+  const changePage = (next) => patch({ page: next > 1 ? next : '' })
 
   const onSort = (key) => {
-    setSort((s) => ({ key, order: s.key === key && s.order === 'asc' ? 'desc' : 'asc' }))
-    setPage(1)
+    const order = sort.key === key && sort.order === 'asc' ? 'desc' : 'asc'
+    patch({ sort: key, order, page: '' })
   }
 
   const openCreate = () => {
@@ -126,11 +118,11 @@ export function BugsPage() {
 
       <Panel bodyClassName="">
         <Toolbar className="border-b border-line bg-surface-2/30">
-          <SegmentedControl label="Bug status" value={status} onChange={changeFilter(setStatus)} options={FILTERS} size="sm" />
+          <SegmentedControl label="Bug status" value={status} onChange={changeFilter('status')} options={FILTERS} size="sm" />
           <FilterSelect
             label="Project"
             value={project}
-            onChange={changeFilter(setProject)}
+            onChange={changeFilter('project')}
             options={projects.map((p) => ({ value: p, label: p }))}
             allLabel="All projects"
             className={project ? '!border-accent/60 !text-accent' : undefined}
@@ -138,14 +130,14 @@ export function BugsPage() {
           <FilterSelect
             label="Severity"
             value={severity}
-            onChange={changeFilter(setSeverity)}
+            onChange={changeFilter('severity')}
             options={SEVERITY_OPTIONS}
             allLabel="All severities"
             className={severity ? '!border-accent/60 !text-accent' : undefined}
           />
           <SearchInput
             value={search}
-            onChange={changeFilter(setSearch)}
+            onChange={changeFilter('search')}
             placeholder="Search title, description or notes…"
             className="w-full sm:w-64"
           />
@@ -226,7 +218,7 @@ export function BugsPage() {
                 })}
               </tbody>
             </Table>
-            <Pagination page={current} pages={pages} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={setPage} />
+            <Pagination page={current} pages={pages} pageSize={PAGE_SIZE} total={filtered.length} onPageChange={changePage} />
           </>
         )}
       </Panel>

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
 import { ShieldCheck } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
@@ -13,6 +13,7 @@ import { IncidentDetailDialog } from '../features/incidents/IncidentDetailDialog
 import { useServices } from '../features/services/api.js'
 import { useDebounce } from '../hooks/useDebounce.js'
 import { useNow } from '../hooks/useNow.js'
+import { useUrlFilters } from '../hooks/useUrlFilters.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatDuration, formatTimestamp } from '../lib/format.js'
 import { SEVERITIES, SEVERITY_LABEL } from '../lib/constants.js'
@@ -25,14 +26,10 @@ const FILTERS = [
 ]
 
 export function IncidentsPage() {
-  const [params, setParams] = useSearchParams()
   const { settings } = useSettings()
-  const [status, setStatus] = useState(params.get('status') ?? '')
-  const [severity, setSeverity] = useState('')
-  const [serviceId, setServiceId] = useState(params.get('serviceId') ?? '')
-  const [search, setSearch] = useState('')
+  const { values, patch } = useUrlFilters(['status', 'severity', 'serviceId', 'search', 'incidentId'])
+  const { status, severity, serviceId, search, incidentId: selectedId } = values
   const searchDebounced = useDebounce(search, 150)
-  const [selectedId, setSelectedId] = useState(() => params.get('incidentId'))
 
   const services = useServices()
   const incidents = useIncidents({ status: status || undefined, severity: severity || undefined, serviceId: serviceId || undefined })
@@ -49,27 +46,13 @@ export function IncidentsPage() {
   const selected = (incidents.data ?? []).find((i) => i.id === selectedId) ?? null
   const now = useNow()
 
-  const openIncident = (id) => {
-    setSelectedId(id)
-    const next = new URLSearchParams(params)
-    next.set('incidentId', id)
-    setParams(next, { replace: true })
-  }
+  const openIncident = (id) => patch({ incidentId: id })
 
-  const closeIncident = () => {
-    setSelectedId(null)
-    const next = new URLSearchParams(params)
-    next.delete('incidentId')
-    setParams(next, { replace: true })
-  }
+  const closeIncident = () => patch({ incidentId: '' })
 
-  const changeService = (value) => {
-    setServiceId(value)
-    const next = new URLSearchParams(params)
-    if (value) next.set('serviceId', value)
-    else next.delete('serviceId')
-    setParams(next, { replace: true })
-  }
+  const changeService = (value) => patch({ serviceId: value, page: '' })
+
+  const changeFilter = (key) => (value) => patch({ [key]: value, page: '' })
 
   return (
     <div className="space-y-4">
@@ -80,11 +63,11 @@ export function IncidentsPage() {
 
       <Panel bodyClassName="">
         <Toolbar className="border-b border-line bg-surface-2/30">
-          <SegmentedControl label="Incident state" value={status} onChange={setStatus} options={FILTERS} size="sm" />
+          <SegmentedControl label="Incident state" value={status} onChange={changeFilter('status')} options={FILTERS} size="sm" />
           <FilterSelect
             label="Severity"
             value={severity}
-            onChange={setSeverity}
+            onChange={changeFilter('severity')}
             options={SEVERITIES.map((s) => ({ value: s, label: SEVERITY_LABEL[s] }))}
           />
           <FilterSelect
@@ -94,7 +77,7 @@ export function IncidentsPage() {
             options={(services.data ?? []).map((s) => ({ value: s.id, label: s.name }))}
             className="min-w-[11rem]"
           />
-          <SearchInput value={search} onChange={setSearch} placeholder="Search incidents…" className="w-full sm:ml-auto sm:w-56" />
+          <SearchInput value={search} onChange={changeFilter('search')} placeholder="Search incidents…" className="w-full sm:ml-auto sm:w-56" />
           {incidents.data && <span className="tnum hidden text-xs text-faint md:inline">{visible.length} shown</span>}
         </Toolbar>
 
@@ -109,7 +92,7 @@ export function IncidentsPage() {
             description={incidents.data.length ? 'Try a different state, severity or service.' : 'When a service fails or degrades, the incident appears here.'}
             action={
               (status || severity || serviceId || search) && (
-                <Button size="sm" onClick={() => { setStatus(''); setSeverity(''); changeService(''); setSearch('') }}>
+                <Button size="sm" onClick={() => patch({ status: '', severity: '', serviceId: '', search: '', page: '' })}>
                   Clear filters
                 </Button>
               )

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { LayoutGrid, List, Plus, ServerCrash } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
@@ -15,6 +15,7 @@ import { ServiceTable } from '../features/services/ServiceTable.jsx'
 import { ServiceCards } from '../features/services/ServiceCards.jsx'
 import { ServiceFormDialog } from '../features/services/ServiceFormDialog.jsx'
 import { useDebounce } from '../hooks/useDebounce.js'
+import { useUrlFilters } from '../hooks/useUrlFilters.js'
 import { useToasts } from '../hooks/useToasts.js'
 import { useSettings } from '../features/settings/api.js'
 
@@ -26,13 +27,14 @@ export function ServicesPage({ createOnLoad = false }) {
   const toasts = useToasts()
   const { settings, update } = useSettings()
 
-  const [search, setSearch] = useState('')
+  const { values, patch } = useUrlFilters(['search', 'status', 'environment', 'sort', 'order', 'page'])
+  const search = values.search
   const debouncedSearch = useDebounce(search, 200)
-  const [params] = useSearchParams()
-  const [status, setStatus] = useState(params.get('status') ?? '')
-  const [environment, setEnvironment] = useState(params.get('environment') ?? '')
-  const [sort, setSort] = useState({ key: 'status', order: 'asc' })
-  const [page, setPage] = useState(1)
+  const status = values.status
+  const environment = values.environment
+  const sortKey = values.sort || 'status'
+  const sortOrder = values.order || 'asc'
+  const page = Number(values.page) > 0 ? Number(values.page) : 1
   const [view, setView] = useState(settings.defaultView)
   const [formOpen, setFormOpen] = useState(createOnLoad)
   const [editing, setEditing] = useState(null)
@@ -40,17 +42,19 @@ export function ServicesPage({ createOnLoad = false }) {
   const [busyId, setBusyId] = useState(null)
 
   const query = useMemo(
-    () => ({ search: debouncedSearch, status, environment, sort: sort.key, order: sort.order }),
-    [debouncedSearch, status, environment, sort],
+    () => ({ search: debouncedSearch, status, environment, sort: sortKey, order: sortOrder }),
+    [debouncedSearch, status, environment, sortKey, sortOrder],
   )
+  const sort = { key: sortKey, order: sortOrder }
   const servicesQuery = useServices(query)
   const toggleService = useToggleServiceMonitoring()
   const deleteService = useDeleteService()
 
-  const changeFilter = (setter) => (value) => {
-    setter(value)
-    setPage(1)
+  const changeFilter = (key) => (value) => {
+    patch({ [key]: value, page: '' })
   }
+
+  const changePage = (next) => patch({ page: next > 1 ? next : '' })
 
   // The layout choice persists silently; no "save" button to remember.
   const changeView = (value) => {
@@ -59,8 +63,8 @@ export function ServicesPage({ createOnLoad = false }) {
   }
 
   const onSort = (key) => {
-    setSort((s) => ({ key, order: s.key === key && s.order === 'asc' ? 'desc' : 'asc' }))
-    setPage(1)
+    const order = sort.key === key && sort.order === 'asc' ? 'desc' : 'asc'
+    patch({ sort: key, order, page: '' })
   }
 
   const all = servicesQuery.data ?? []
@@ -138,14 +142,14 @@ export function ServicesPage({ createOnLoad = false }) {
 
       <Panel bodyClassName="">
         <Toolbar className="border-b border-line bg-surface-2/30">
-          <SearchInput value={search} onChange={changeFilter(setSearch)} placeholder="Search name, URL or tag…" className="w-full sm:w-64" />
-          <FilterSelect label="Status" value={status} onChange={changeFilter(setStatus)} options={statusOptions} />
-          <FilterSelect label="Environment" value={environment} onChange={changeFilter(setEnvironment)} options={envOptions} />
+          <SearchInput value={search} onChange={changeFilter('search')} placeholder="Search name, URL or tag…" className="w-full sm:w-64" />
+          <FilterSelect label="Status" value={status} onChange={changeFilter('status')} options={statusOptions} />
+          <FilterSelect label="Environment" value={environment} onChange={changeFilter('environment')} options={envOptions} />
           <FilterSelect
             label="Sort"
             allLabel={null}
             value={sort.key}
-            onChange={(key) => { setSort((s) => ({ key, order: s.order })); setPage(1) }}
+            onChange={(key) => patch({ sort: key, page: '' })}
             options={[
               { value: 'name', label: 'Sort: name' },
               { value: 'status', label: 'Sort: status' },
@@ -157,11 +161,7 @@ export function ServicesPage({ createOnLoad = false }) {
             <Button
               size="sm"
               variant="ghost"
-              onClick={() => {
-                setSearch('')
-                setStatus('')
-                setEnvironment('')
-              }}
+              onClick={() => patch({ search: '', status: '', environment: '', page: '' })}
             >
               Clear filters
             </Button>
@@ -182,11 +182,7 @@ export function ServicesPage({ createOnLoad = false }) {
               filtered ? (
                 <Button
                   size="sm"
-                  onClick={() => {
-                    setSearch('')
-                    setStatus('')
-                    setEnvironment('')
-                  }}
+                  onClick={() => patch({ search: '', status: '', environment: '', page: '' })}
                 >
                   Clear filters
                 </Button>
@@ -204,7 +200,7 @@ export function ServicesPage({ createOnLoad = false }) {
         )}
 
         {all.length > PAGE_SIZE && (
-          <Pagination page={current} pages={pages} pageSize={PAGE_SIZE} total={all.length} onPageChange={setPage} />
+          <Pagination page={current} pages={pages} pageSize={PAGE_SIZE} total={all.length} onPageChange={changePage} />
         )}
       </Panel>
 
