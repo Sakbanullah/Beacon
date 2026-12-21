@@ -11,7 +11,7 @@ import { Table, Td } from '../components/ui/Table.jsx'
 import { ConfirmDialog } from '../components/ui/Dialog.jsx'
 import { EmptyState, ErrorState, Skeleton, TableSkeleton } from '../components/ui/States.jsx'
 import { ResponseTimeChart } from '../components/charts/ResponseTimeChart.jsx'
-import { useService, useToggleServiceMonitoring, useDeleteService } from '../features/services/api.js'
+import { useService, useServices, useToggleServiceMonitoring, useDeleteService } from '../features/services/api.js'
 import { ServiceFormDialog } from '../features/services/ServiceFormDialog.jsx'
 import { useSettings } from '../features/settings/api.js'
 import { useToasts } from '../hooks/useToasts.js'
@@ -28,6 +28,7 @@ export function ServiceDetailPage() {
   const toasts = useToasts()
   const { settings } = useSettings()
   const query = useService(id)
+  const services = useServices({}, { poll: false })
   const toggleService = useToggleServiceMonitoring()
   const deleteService = useDeleteService()
   const [editOpen, setEditOpen] = useState(false)
@@ -229,7 +230,7 @@ export function ServiceDetailPage() {
       <ServiceFormDialog
         open={editOpen}
         service={service}
-        existing={[]}
+        existing={services.data ?? []}
         onClose={() => setEditOpen(false)}
       />
       <ConfirmDialog

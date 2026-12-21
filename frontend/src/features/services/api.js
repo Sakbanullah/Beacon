@@ -26,13 +26,13 @@ export function useServiceMutation(mutationFn) {
 
 const POLL_MS = 30_000
 
-export function useServices(query = {}) {
+export function useServices(query = {}, { poll = true } = {}) {
   const { search, status, environment, sort, order } = query
   return useQuery({
     queryKey: serviceKeys.list({ search, status, environment, sort, order }),
     queryFn: () => serviceService.getServices({ search, status, environment, sort, order }),
     staleTime: 30_000,
-    refetchInterval: POLL_MS,
+    refetchInterval: poll ? POLL_MS : false,
   })
 }
 
