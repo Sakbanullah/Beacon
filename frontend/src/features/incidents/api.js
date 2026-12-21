@@ -17,12 +17,15 @@ function useIncidentMutation(mutationFn) {
   })
 }
 
+const POLL_MS = 30_000
+
 export function useIncidents(query = {}) {
   const { status, severity, serviceId } = query
   return useQuery({
     queryKey: incidentKeys.list({ status, severity, serviceId }),
     queryFn: () => incidentService.getIncidents({ status, severity, serviceId }),
     staleTime: 30_000,
+    refetchInterval: POLL_MS,
   })
 }
 
