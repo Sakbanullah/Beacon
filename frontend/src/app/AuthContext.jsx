@@ -57,10 +57,12 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true
-    refresh().then((value) => {
+    const load = async () => {
+      const value = await refresh()
       if (!active) clearExpiryTimer()
       return value
-    })
+    }
+    void load()
     return () => {
       active = false
       clearExpiryTimer()
