@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import {
   AlertTriangle,
@@ -31,6 +31,9 @@ const FOOTER_NAV = [{ to: '/settings', label: 'Settings', icon: Settings }]
 // At 768–1279px the sidebar is always a rail (AGENTS §6); the manual
 // preference only applies once there is room for it.
 const WIDE = '(min-width: 1280px)'
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 function NavItem({ item, collapsed, onNavigate, badge, badgeTone = 'crit' }) {
   return (
@@ -73,6 +76,8 @@ export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onClose
   const { settings, update } = useSettings()
   const { status, logout } = useAuth()
   const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches)
+  const drawerRef = useRef(null)
+  const lastActive = useRef(null)
   const dataModeLabel = 'Live API · HTTP adapter'
 
   useEffect(() => {
@@ -82,14 +87,40 @@ export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onClose
     return () => query.removeEventListener('change', onChange)
   }, [])
 
-  // The mobile drawer must be dismissible from the keyboard.
+  // The mobile drawer must be dismissible from the keyboard and trap focus
+  // while it is open, matching the Dialog behaviour.
   useEffect(() => {
     if (!mobileOpen) return undefined
+    lastActive.current = document.activeElement
+    document.body.style.overflow = 'hidden'
+    const drawer = drawerRef.current
+    const first = drawer?.querySelector(FOCUSABLE)
+    first?.focus()
+
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onCloseMobile()
+      if (event.key === 'Escape') {
+        onCloseMobile()
+        return
+      }
+      if (event.key !== 'Tab' || !drawer) return
+      const nodes = [...drawer.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null)
+      if (!nodes.length) return
+      const firstNode = nodes[0]
+      const lastNode = nodes[nodes.length - 1]
+      if (event.shiftKey && document.activeElement === firstNode) {
+        event.preventDefault()
+        lastNode.focus()
+      } else if (!event.shiftKey && document.activeElement === lastNode) {
+        event.preventDefault()
+        firstNode.focus()
+      }
     }
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = ''
+      lastActive.current?.focus?.()
+    }
   }, [mobileOpen, onCloseMobile])
 
   const collapsed = wide && settings.sidebarCollapsed
@@ -170,7 +201,15 @@ export function Sidebar({ activeIncidents = 0, openBugs = 0, mobileOpen, onClose
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-black/50 animate-fade-in" onClick={onCloseMobile} aria-hidden />
-          <aside className="relative h-full w-60 animate-slide-in border-r border-line bg-surface shadow-pop">{body(false)}</aside>
+          <aside
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation"
+            className="relative h-full w-60 animate-slide-in border-r border-line bg-surface shadow-pop"
+          >
+            {body(false)}
+          </aside>
         </div>
       )}
     </>
