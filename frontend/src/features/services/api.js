@@ -1,9 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { serviceService } from '../../services/serviceService.js'
 
-/** Key for the one bug list the header/badges read; the inbox bridge writes it. */
-export const bugsKey = ['bugs', 'list']
-
 export const serviceKeys = {
   all: ['services'],
   lists: () => [...serviceKeys.all, 'list'],
