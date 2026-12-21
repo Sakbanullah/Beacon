@@ -43,7 +43,18 @@ function ServiceRow({ service, settings, actions, now }) {
   const go = () => navigate(`/services/${service.id}`)
 
   return (
-    <tr data-clickable="true" onClick={go}>
+    <tr
+      data-clickable="true"
+      tabIndex={0}
+      onClick={go}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          go()
+        }
+      }}
+    >
       <Td>
         <div className="flex min-w-0 flex-col">
           <Link
