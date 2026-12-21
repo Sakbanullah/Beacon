@@ -14,7 +14,7 @@ import { BugDetailDialog } from '../features/bugs/BugDetailDialog.jsx'
 import { useDebounce } from '../hooks/useDebounce.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatTimestamp } from '../lib/format.js'
-import { filterFindings, paginateFindings, projectOptions, FINDING_SEVERITIES } from '../lib/findingFilters.js'
+import { effectiveSeverity, filterFindings, paginateFindings, projectOptions, FINDING_SEVERITIES } from '../lib/findingFilters.js'
 import {
   BUG_STATUSES,
   BUG_STATUS_LABEL,
