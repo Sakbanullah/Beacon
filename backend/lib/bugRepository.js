@@ -5,6 +5,7 @@ const COLUMN_MAP = {
   title: 'title',
   project: 'project',
   status: 'status',
+  severity: 'severity',
   createdAt: 'created_at',
   updatedAt: 'updated_at',
 }
@@ -30,6 +31,10 @@ function createBugRepository(db) {
     if (query.project) {
       params.push(query.project)
       clauses.push(`b.project = $${params.length}`)
+    }
+    if (query.severity) {
+      params.push(query.severity)
+      clauses.push(`b.severity = $${params.length}`)
     }
     if (query.search) {
       params.push(`%${escapeLike(query.search)}%`)
@@ -64,10 +69,10 @@ function createBugRepository(db) {
 
   async function createBug(value, source) {
     const { rows } = await db.withClient(async (client) => client.query(
-      `insert into public.bugs (project, title, description, status, source)
-       values ($1, $2, $3, $4, $5)
+      `insert into public.bugs (project, title, description, status, severity, source)
+       values ($1, $2, $3, $4, $5, $6)
        returning *`,
-      [value.project, value.title, value.description, value.status, source],
+      [value.project, value.title, value.description, value.status, value.severity, source],
     ))
     return rows[0]
   }
@@ -75,10 +80,10 @@ function createBugRepository(db) {
   async function updateBug(id, value) {
     const { rows } = await db.withClient(async (client) => client.query(
       `update public.bugs
-          set project=$1, title=$2, description=$3, status=$4, updated_at=now()
-        where id=$5
+          set project=$1, title=$2, description=$3, status=$4, severity=$5, updated_at=now()
+        where id=$6
         returning *`,
-      [value.project, value.title, value.description, value.status, id],
+      [value.project, value.title, value.description, value.status, value.severity, id],
     ))
     if (!rows[0]) return null
     return getBug(id)

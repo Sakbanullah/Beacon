@@ -2,17 +2,19 @@ import { useId, useState } from 'react'
 import { Dialog } from '../../components/ui/Dialog.jsx'
 import { Button } from '../../components/ui/Button.jsx'
 import { Field, Input, Select, Textarea } from '../../components/ui/Form.jsx'
-import { BUG_PROJECTS, BUG_STATUSES, BUG_STATUS_LABEL } from '../../lib/constants.js'
+import { BUG_PROJECTS, BUG_STATUSES, BUG_STATUS_LABEL, SEVERITY_LABEL } from '../../lib/constants.js'
+import { FINDING_SEVERITIES } from '../../lib/findingFilters.js'
 import { validateBug } from '../../lib/validation.js'
 import { useToasts } from '../../hooks/useToasts.js'
 import { useBugCreateMutation, useBugUpdateMutation } from './api.js'
 
-const BLANK = { project: '', title: '', description: '', status: 'open' }
+const BLANK = { project: '', title: '', description: '', status: 'open', severity: 'medium' }
 const fromBug = (bug) => ({
   project: bug.project,
   title: bug.title,
   description: bug.description ?? '',
   status: bug.status,
+  severity: bug.severity ?? 'medium',
 })
 
 export function BugFormDialog({ open, bug = null, onClose, onSaved }) {
@@ -120,6 +122,11 @@ function BugFormFields({ formId, projectsListId, bug, setSaving, onSaved, onClos
           </Select>
         </Field>
       </div>
+      <Field label="Severity" htmlFor="bug-severity" error={errors.severity} hint="How much damage does this cause if left open?">
+        <Select id="bug-severity" value={form.severity} onChange={set('severity')} invalid={Boolean(errors.severity)}>
+          {FINDING_SEVERITIES.map((s) => <option key={s} value={s}>{SEVERITY_LABEL[s] ?? s}</option>)}
+        </Select>
+      </Field>
       <Field label="Title" htmlFor="bug-title" required error={errors.title} hint="Short and specific — future you will thank you.">
         <Input id="bug-title" value={form.title} onChange={set('title')} invalid={Boolean(errors.title)} maxLength={100} placeholder="What went wrong?" />
       </Field>

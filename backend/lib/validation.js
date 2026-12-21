@@ -6,6 +6,7 @@ const LIMITS = {
   note: { min: 1, max: 1000 },
 }
 const STATUSES = ['open', 'in_progress', 'resolved']
+const SEVERITIES = ['critical', 'high', 'medium', 'low']
 
 function requireString(value, label, limits) {
   const text = String(value ?? '').trim()
@@ -22,6 +23,7 @@ function validateBug(input) {
     title: String(input?.title ?? '').trim(),
     description: String(input?.description ?? '').trim(),
     status: STATUSES.includes(input?.status) ? input.status : 'open',
+    severity: SEVERITIES.includes(input?.severity) ? input.severity : 'medium',
   }
   const projectError = requireString(value.project, 'Project', LIMITS.project)
   const titleError = requireString(value.title, 'Title', LIMITS.title)
@@ -40,4 +42,4 @@ function validateBugNote(input) {
   return { valid: true, errors: {}, value: { body } }
 }
 
-module.exports = { validateBug, validateBugNote, STATUSES }
+module.exports = { validateBug, validateBugNote, STATUSES, SEVERITIES }

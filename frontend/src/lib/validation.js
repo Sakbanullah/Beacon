@@ -3,6 +3,7 @@
  * service form (immediate feedback). Never touches the DOM.
  */
 import { MONITORING_METHODS, ENVIRONMENTS, BUG_STATUSES } from './constants.js'
+import { FINDING_SEVERITIES } from './findingFilters.js'
 
 export const LIMITS = {
   name: { min: 2, max: 60 },
@@ -174,6 +175,7 @@ export function validateBug(input) {
     title: String(input?.title ?? '').trim(),
     description: String(input?.description ?? '').trim(),
     status: BUG_STATUSES.includes(input?.status) ? input.status : 'open',
+    severity: FINDING_SEVERITIES.includes(input?.severity) ? input.severity : 'medium',
   }
 
   errors.project = requireString(value.project, 'Project', BUG_LIMITS.project)

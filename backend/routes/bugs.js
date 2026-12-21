@@ -18,6 +18,7 @@ async function handleBugs(req, res, { db, bugs, config, pathname, requestId }) {
     const query = {
       status: url.searchParams.get('status'),
       project: url.searchParams.get('project'),
+      severity: url.searchParams.get('severity'),
       search: url.searchParams.get('search'),
       sort: url.searchParams.get('sort') ?? 'updated_at',
       order: url.searchParams.get('order') === 'asc' ? 'asc' : 'desc',

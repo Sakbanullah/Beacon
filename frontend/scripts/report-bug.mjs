@@ -9,10 +9,11 @@
  *     --description "Steps: ... Expected: ... Actual: ... Error: ..."
  *
  * Optional: --status open|in_progress|resolved (default open)
+ * Optional: --severity critical|high|medium|low (default medium)
  */
 import { enqueueBug } from './bugInbox.mjs'
 
-const HELP = `Usage: node scripts/report-bug.mjs --project <name> --title <title> [--description <text>] [--status open|in_progress|resolved]`
+const HELP = `Usage: node scripts/report-bug.mjs --project <name> --title <title> [--description <text>] [--status open|in_progress|resolved] [--severity critical|high|medium|low]`
 
 function parseArgs(argv) {
   const args = {}
@@ -45,6 +46,7 @@ const input = {
   title: text(args.title),
   description: text(args.description) || text(args.desc),
   status: text(args.status) || 'open',
+  severity: text(args.severity) || 'medium',
 }
 
 const result = await enqueueBug(input)

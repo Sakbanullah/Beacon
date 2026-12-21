@@ -4,6 +4,7 @@
  * Bug: {
  *   id, project, title, description,
  *   status: 'open'|'in_progress'|'resolved',
+ *   severity: 'critical'|'high'|'medium'|'low',
  *   createdAt, updatedAt,
  *   notes: { id, body, createdAt }[]
  * }
@@ -22,7 +23,7 @@ function rethrow(error) {
 }
 
 export const bugService = {
-  /** @param {{ status?: string, project?: string, search?: string, sort?: string, order?: string }} [query] */
+  /** @param {{ status?: string, project?: string, severity?: string, search?: string, sort?: string, order?: string }} [query] */
   async listBugs(query = {}) {
     return clone(await httpAdapter.listBugs(query))
   },

@@ -7,6 +7,7 @@ function toPublicBug(row) {
     title: row.title,
     description: row.description ?? '',
     status: row.status,
+    severity: row.severity,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     notes: (row.bug_notes ?? []).map((note) => ({

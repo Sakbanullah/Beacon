@@ -33,6 +33,7 @@ export function useBugInbox() {
             title: item.title,
             description: item.description,
             status: item.status,
+            severity: item.severity,
           })
           // Ack after success, and after validation errors, so a bad file never loops.
           await fetch('/api/bugs/inbox/ack', {

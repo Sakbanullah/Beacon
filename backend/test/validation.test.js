@@ -10,6 +10,13 @@ test('validateBug mirrors frontend rules', () => {
   assert.equal(validateBug({ project: 'Gawe', title: 'Valid bug', status: 'unknown' }).value.status, 'open')
 })
 
+test('validateBug keeps a valid severity and defaults unknown values to medium', () => {
+  assert.equal(validateBug({ project: 'Gawe', title: 'Login 500', severity: 'critical' }).value.severity, 'critical')
+  assert.equal(validateBug({ project: 'Gawe', title: 'Login 500', severity: 'low' }).value.severity, 'low')
+  assert.equal(validateBug({ project: 'Gawe', title: 'Login 500' }).value.severity, 'medium')
+  assert.equal(validateBug({ project: 'Gawe', title: 'Login 500', severity: 'urgent' }).value.severity, 'medium')
+})
+
 test('validateBugNote requires non-empty body', () => {
   assert.equal(validateBugNote({ body: '' }).valid, false)
   assert.equal(validateBugNote({ body: 'confirmed' }).valid, true)
