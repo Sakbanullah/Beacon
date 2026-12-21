@@ -1,8 +1,7 @@
-import { createContext, useCallback, useContext, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { settingsService } from '../services/settingsService.js'
 import { nextThemeTransition } from '../lib/themeTransition.js'
-
-const ThemeTransitionContext = createContext(null)
+import { ThemeTransitionContext } from './ThemeTransitionContext.js'
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -68,10 +67,4 @@ export function ThemeTransitionProvider({ children }) {
       {children}
     </ThemeTransitionContext.Provider>
   )
-}
-
-export function useThemeTransition() {
-  const ctx = useContext(ThemeTransitionContext)
-  if (!ctx) throw new Error('useThemeTransition must be used inside ThemeTransitionProvider')
-  return ctx
 }

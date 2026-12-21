@@ -1,6 +1,6 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { useSettings } from '../../features/settings/api.js'
-import { useThemeTransition } from '../../app/ThemeTransitionProvider.jsx'
+import { useThemeTransition } from '../../app/ThemeTransitionContext.js'
 
 const NEXT = { dark: 'light', light: 'system', system: 'dark' }
 const ICON = { dark: Moon, light: Sun, system: Monitor }
