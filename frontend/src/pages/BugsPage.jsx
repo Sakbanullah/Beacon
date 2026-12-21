@@ -111,7 +111,7 @@ export function BugsPage() {
         description="Personal record of project findings. Capture them now so they do not disappear tomorrow."
         actions={
           <Button variant="primary" onClick={openCreate}>
-            <Plus /> Add bug
+            <Plus /> Add finding
           </Button>
         }
       />
@@ -167,7 +167,7 @@ export function BugsPage() {
                 <Button size="sm" onClick={clearFilters}>Clear filters</Button>
               ) : (
                 <Button size="sm" variant="primary" onClick={openCreate}>
-                  <Plus /> Add bug
+                  <Plus /> Add finding
                 </Button>
               )
             }

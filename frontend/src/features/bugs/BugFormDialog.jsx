@@ -23,7 +23,7 @@ export function BugFormDialog({ open, bug = null, onClose, onSaved }) {
     <Dialog
       open={open}
       onClose={() => !saving && onClose()}
-      title={bug ? `Edit bug in ${bug.project}` : 'Log a bug'}
+      title={bug ? `Edit finding in ${bug.project}` : 'Log a finding'}
       description={
         bug
           ? 'Update the details or move the bug to another status.'
@@ -35,7 +35,7 @@ export function BugFormDialog({ open, bug = null, onClose, onSaved }) {
         <>
           <Button variant="ghost" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="submit" form={formId} variant="primary" loading={saving}>
-            {bug ? 'Save changes' : 'Add bug'}
+            {bug ? 'Save changes' : 'Add finding'}
           </Button>
         </>
       }
