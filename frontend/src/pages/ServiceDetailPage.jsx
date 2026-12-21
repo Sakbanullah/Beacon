@@ -15,6 +15,7 @@ import { useService, useToggleServiceMonitoring, useDeleteService } from '../fea
 import { ServiceFormDialog } from '../features/services/ServiceFormDialog.jsx'
 import { useSettings } from '../features/settings/api.js'
 import { useToasts } from '../hooks/useToasts.js'
+import { useNow } from '../hooks/useNow.js'
 import { formatDuration, formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
 import { MONITORING_METHOD_LABEL } from '../lib/constants.js'
 
@@ -32,7 +33,7 @@ export function ServiceDetailPage() {
   const [editOpen, setEditOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [now] = useState(() => Date.now())
+  const now = useNow()
 
   if (query.isPending) {
     return <DetailSkeleton />

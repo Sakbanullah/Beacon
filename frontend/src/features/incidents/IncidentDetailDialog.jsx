@@ -8,6 +8,7 @@ import { IncidentTimeline } from './IncidentTimeline.jsx'
 import { useAcknowledgeIncident, useResolveIncident } from './api.js'
 import { useToasts } from '../../hooks/useToasts.js'
 import { useSettings } from '../settings/api.js'
+import { useNow } from '../../hooks/useNow.js'
 import { formatDuration, formatTimestamp } from '../../lib/format.js'
 
 /** Incident detail with timeline and the acknowledge / resolve actions. */
@@ -25,7 +26,7 @@ function IncidentDialogBody({ incident, onClose, onChanged }) {
   const [busy, setBusy] = useState(null)
   const [current, setCurrent] = useState(incident)
 
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   const open = current.status !== 'resolved'
   const duration = (current.resolvedAt ?? now) - current.startedAt
 

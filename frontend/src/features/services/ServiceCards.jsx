@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ExternalLink, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { EnvBadge, StatusBadge, Tag } from '../../components/ui/Badge.jsx'
@@ -6,10 +5,11 @@ import { Sparkline } from '../../components/ui/MetricCard.jsx'
 import { ActionMenu } from '../../components/ui/Menu.jsx'
 import { formatMs, formatPercent, formatTimestamp } from '../../lib/format.js'
 import { TONE } from '../../lib/constants.js'
+import { useNow } from '../../hooks/useNow.js'
 
 /** Card view of services, used on narrow screens or when the user prefers it. */
 export function ServiceCards({ services, settings, actions }) {
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   return (
     <ul className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3" aria-label="Monitored services">
       {services.map((service) => (

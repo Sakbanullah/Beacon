@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ExternalLink, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { Table, Td, Th } from '../../components/ui/Table.jsx'
@@ -7,13 +6,14 @@ import { Sparkline } from '../../components/ui/MetricCard.jsx'
 import { ActionMenu } from '../../components/ui/Menu.jsx'
 import { formatMs, formatPercent, formatTimestamp } from '../../lib/format.js'
 import { MONITORING_METHOD_LABEL, TONE } from '../../lib/constants.js'
+import { useNow } from '../../hooks/useNow.js'
 
 /**
  * Services data table. The row navigates on click; the name is a real link so
  * keyboard users get native Enter handling and the action menu stays reachable.
  */
 export function ServiceTable({ services, sort, onSort, settings, actions, density = 'comfortable' }) {
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   return (
     <Table density={density} minWidth={860} caption="Monitored services">
       <thead>

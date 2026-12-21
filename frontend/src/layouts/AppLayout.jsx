@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Outlet, Link } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import { Sidebar } from './Sidebar.jsx'
@@ -9,21 +9,16 @@ import { useBugs } from '../features/bugs/api.js'
 import { useBugInbox } from '../features/bugs/useBugInbox.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatTime } from '../lib/format.js'
+import { useNow } from '../hooks/useNow.js'
 
 export function AppLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const incidents = useIncidents()
   const bugs = useBugs()
   const { settings } = useSettings()
-  const [now, setNow] = useState(() => Date.now())
+  const now = useNow()
 
   useBugInbox()
-
-  // The header clock must not freeze at session start.
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30_000)
-    return () => clearInterval(id)
-  }, [])
 
   const active = (incidents.data ?? []).filter((i) => i.status !== 'resolved').length
   const worst = (incidents.data ?? []).find((i) => i.status !== 'resolved')?.severity

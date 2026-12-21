@@ -12,6 +12,7 @@ import { useIncidents } from '../features/incidents/api.js'
 import { IncidentDetailDialog } from '../features/incidents/IncidentDetailDialog.jsx'
 import { useServices } from '../features/services/api.js'
 import { useDebounce } from '../hooks/useDebounce.js'
+import { useNow } from '../hooks/useNow.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatDuration, formatTimestamp } from '../lib/format.js'
 import { SEVERITIES, SEVERITY_LABEL } from '../lib/constants.js'
@@ -46,7 +47,7 @@ export function IncidentsPage() {
   // Read from the loaded list, not the filtered rows: a deep link must open
   // even when the current filters would hide that incident.
   const selected = (incidents.data ?? []).find((i) => i.id === selectedId) ?? null
-  const [now] = useState(() => Date.now())
+  const now = useNow()
 
   const openIncident = (id) => {
     setSelectedId(id)

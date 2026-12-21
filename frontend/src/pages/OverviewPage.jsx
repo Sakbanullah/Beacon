@@ -15,6 +15,7 @@ import { ServicesAttention } from '../features/dashboard/ServicesAttention.jsx'
 import { useDashboardMetrics } from '../features/dashboard/api.js'
 import { useBugs } from '../features/bugs/api.js'
 import { useSettings } from '../features/settings/api.js'
+import { useNow } from '../hooks/useNow.js'
 import { formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
 import { ENVIRONMENT_LABEL, RANGES, RANGE_LABEL } from '../lib/constants.js'
 
@@ -196,7 +197,7 @@ function OverviewSkeleton() {
 export function OverviewPage() {
   const { settings, update } = useSettings()
   const [range, setRange] = useState(settings.dashboardRange)
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   const hours = RANGES[range] ?? 24
   const metrics = useDashboardMetrics(hours)
   const bugs = useBugs()

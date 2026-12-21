@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, TriangleAlert } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
@@ -11,6 +10,7 @@ import { useEnvironments } from '../features/dashboard/api.js'
 import { useSettings } from '../features/settings/api.js'
 import { formatMs, formatPercent, formatTimestamp } from '../lib/format.js'
 import { ENVIRONMENT_DESCRIPTION, ENVIRONMENT_LABEL, MONITORING_METHOD_LABEL, SERVICE_STATUS_LABEL, TONE } from '../lib/constants.js'
+import { useNow } from '../hooks/useNow.js'
 
 const HEALTH_TONE = {
   operational: 'border-ok/25',
@@ -23,7 +23,7 @@ const HEALTH_TONE = {
 export function EnvironmentsPage() {
   const query = useEnvironments()
   const { settings } = useSettings()
-  const [now] = useState(() => Date.now())
+  const now = useNow()
 
   return (
     <div className="space-y-4">

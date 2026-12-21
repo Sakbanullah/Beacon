@@ -1,15 +1,15 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { StatusBadge } from '../../components/ui/Badge.jsx'
 import { formatMs, formatPercent, formatTimestamp } from '../../lib/format.js'
 import { ENVIRONMENT_LABEL } from '../../lib/constants.js'
+import { useNow } from '../../hooks/useNow.js'
 
 /**
  * Compact list of the services that need a decision right now: down or
  * degraded only. Healthy and paused services stay on the Services page.
  */
 export function ServicesAttention({ services, settings }) {
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   return (
     <ul className="divide-y divide-line">
       {services.map((service) => (
