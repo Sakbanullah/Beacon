@@ -6,6 +6,7 @@ import { Panel } from '../components/ui/Card.jsx'
 import { Button } from '../components/ui/Button.jsx'
 import { FilterSelect, SearchInput, Toolbar } from '../components/ui/Controls.jsx'
 import { SegmentedControl } from '../components/ui/Form.jsx'
+import { Pagination } from '../components/ui/Table.jsx'
 import { EnvBadge, IncidentStatusBadge, SeverityBadge } from '../components/ui/Badge.jsx'
 import { EmptyState, ErrorState, TableSkeleton } from '../components/ui/States.jsx'
 import { useIncidents } from '../features/incidents/api.js'
@@ -18,6 +19,8 @@ import { useSettings } from '../features/settings/api.js'
 import { formatDuration, formatTimestamp } from '../lib/format.js'
 import { SEVERITIES, SEVERITY_LABEL } from '../lib/constants.js'
 
+const PAGE_SIZE = 10
+
 const FILTERS = [
   { value: '', label: 'All' },
   { value: 'active', label: 'Active' },
@@ -27,9 +30,11 @@ const FILTERS = [
 
 export function IncidentsPage() {
   const { settings } = useSettings()
-  const { values, patch } = useUrlFilters(['status', 'severity', 'serviceId', 'search', 'incidentId'])
+  const { values, patch } = useUrlFilters(['status', 'severity', 'serviceId', 'search', 'incidentId', 'page'])
   const { status, severity, serviceId, search, incidentId: selectedId } = values
   const searchDebounced = useDebounce(search, 150)
+  const page = Number(values.page) > 0 ? Number(values.page) : 1
+  const changePage = (next) => patch({ page: next > 1 ? next : '' })
 
   const services = useServices()
   const incidents = useIncidents({ status: status || undefined, severity: severity || undefined, serviceId: serviceId || undefined })
@@ -40,6 +45,10 @@ export function IncidentsPage() {
     const q = searchDebounced.toLowerCase()
     return list.filter((i) => `${i.title} ${i.serviceName} ${i.summary}`.toLowerCase().includes(q))
   }, [incidents.data, searchDebounced])
+
+  const pages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE))
+  const current = Math.min(page, pages)
+  const rows = visible.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
 
   // Read from the loaded list, not the filtered rows: a deep link must open
   // even when the current filters would hide that incident.
@@ -100,7 +109,7 @@ export function IncidentsPage() {
           />
         ) : (
           <ul className="divide-y divide-line">
-            {visible.map((incident) => {
+            {rows.map((incident) => {
               const open = incident.status !== 'resolved'
               const duration = (incident.resolvedAt ?? now) - incident.startedAt
               return (
@@ -127,6 +136,9 @@ export function IncidentsPage() {
               )
             })}
           </ul>
+        )}
+        {visible.length > PAGE_SIZE && (
+          <Pagination page={current} pages={pages} pageSize={PAGE_SIZE} total={visible.length} onPageChange={changePage} />
         )}
       </Panel>
 
