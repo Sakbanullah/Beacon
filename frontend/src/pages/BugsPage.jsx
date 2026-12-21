@@ -170,7 +170,15 @@ export function BugsPage() {
             icon={Filter}
             title="No findings match these filters"
             description={hasActiveFilters ? 'Try a different project, severity, status or search.' : 'Log the first finding so you will not forget it.'}
-            action={hasActiveFilters ? <Button size="sm" onClick={clearFilters}>Clear filters</Button> : undefined}
+            action={
+              hasActiveFilters ? (
+                <Button size="sm" onClick={clearFilters}>Clear filters</Button>
+              ) : (
+                <Button size="sm" variant="primary" onClick={openCreate}>
+                  <Plus /> Add bug
+                </Button>
+              )
+            }
           />
         ) : (
           <>
