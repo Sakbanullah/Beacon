@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowUpRight, TriangleAlert } from 'lucide-react'
 import { PageHeader } from '../components/ui/PageHeader.jsx'
 import { Panel } from '../components/ui/Card.jsx'
@@ -21,6 +21,7 @@ const HEALTH_TONE = {
 }
 
 export function EnvironmentsPage() {
+  const navigate = useNavigate()
   const query = useEnvironments()
   const { settings } = useSettings()
   const now = useNow()
@@ -31,11 +32,9 @@ export function EnvironmentsPage() {
         title="Environments"
         description="Services grouped by deployment environment, with rolled-up health."
         actions={
-          <Link to="/services">
-            <Button size="sm">
-              Manage services <ArrowUpRight />
-            </Button>
-          </Link>
+          <Button size="sm" onClick={() => navigate('/services')}>
+            Manage services <ArrowUpRight />
+          </Button>
         }
       />
 
@@ -67,7 +66,7 @@ export function EnvironmentsPage() {
                   <EmptyState
                     title="No services in this environment"
                     description="Register a service and assign it to this environment."
-                    action={<Link to="/services/new"><Button size="sm" variant="secondary">Add service</Button></Link>}
+                    action={<Button size="sm" variant="secondary" onClick={() => navigate('/services/new')}>Add service</Button>}
                   />
                 ) : (
                   <ul className="divide-y divide-line">

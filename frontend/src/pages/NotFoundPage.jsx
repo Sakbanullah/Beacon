@@ -1,7 +1,8 @@
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { Button } from '../components/ui/Button.jsx'
 
 export function NotFoundPage() {
+  const navigate = useNavigate()
   return (
     <div className="mx-auto max-w-md py-16 text-center">
       <p className="text-2xs font-medium uppercase tracking-wider text-faint">404</p>
@@ -10,12 +11,8 @@ export function NotFoundPage() {
         This route is not part of Beacon. Check the address or head back to the overview.
       </p>
       <div className="mt-4 flex justify-center gap-2">
-        <Link to="/">
-          <Button variant="primary">Go to overview</Button>
-        </Link>
-        <Link to="/services">
-          <Button>Browse services</Button>
-        </Link>
+        <Button variant="primary" onClick={() => navigate('/')}>Go to overview</Button>
+        <Button onClick={() => navigate('/services')}>Browse services</Button>
       </div>
     </div>
   )
