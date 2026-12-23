@@ -21,7 +21,7 @@ So I built the monitoring home first. Beacon is a single dashboard that will wat
 - **History** — individual health checks across all services, filterable by service, status, and time range.
 - **Environments** — services grouped by `production`, `staging`, and `development` with rolled-up health.
 - **Settings** — theme (light/dark/system), table density, clock and timestamp format, default dashboard range, default services layout, history page size, sparklines, and response metrics. Preferences persist in the browser.
-- **Agent bug reporting** — other projects (and their coding agents) can report confirmed bugs to Beacon with a small CLI script; the report is queued in a local inbox and picked up by the Beacon dev server automatically.
+- **Agent bug reporting** — other projects (and their coding agents) can report confirmed bugs and update bug status through an authenticated agent API or the local inbox CLI.
 
 The dashboard, incident flow, and bug log are fully built and ready. The monitoring backend (service checks, incident generation, status derivation) is the next piece to finish before the first real service is added.
 
@@ -88,7 +88,7 @@ The frontend dev server also exposes the agent bug inbox bridge at `/api/bugs/in
 | `frontend/` | `npm test` | Node test runner over `frontend/tests` |
 | `backend/` | `npm test` | Backend tests |
 | `backend/` | `npm run migrate` | Apply SQL migrations |
-| `backend/` | `npm run agent:create` | Create an agent token for bug reporting |
+| `backend/` | `npm run agent:create` | Create an agent token for reporting and status updates |
 
 ## Configuration
 
@@ -119,27 +119,48 @@ Build first with `npm run build`, then deploy with `npm run deploy:worker` (or `
 - Frontend: `npm --prefix frontend test` (pure modules: services, adapters, filters, validation, query client, auth security)
 - Backend: `npm --prefix backend test` (auth lifecycle, CSRF, rate limiting, bug repository, migrations, worker harness)
 
-## Reporting a bug from another project
+## Reporting and resolving bugs from another project
 
-Copy `frontend/scripts/report-bug.mjs` usage into the other project's agent instructions, then:
+Create a token per agent, restricted to its projects:
 
 ```bash
-node D:\Beacon\frontend\scripts\report-bug.mjs \
+npm --prefix backend run agent:create -- --create gawe-agent --projects Gawe
+```
+
+Put `BEACON_AGENT_KEY` in the repository-root `.env` (or pass `--key`), and set `BEACON_API_URL` if the API is not at `http://127.0.0.1:8081/api`. In production point it at `https://beacon.okta45168.workers.dev/api`.
+
+Report a confirmed bug:
+
+```bash
+node D:\Beacon\frontend\scripts\agent-bug.mjs \
   --project "Gawe" \
   --title "Login returns 500" \
   --description "Steps: ... Expected: ... Actual: ... Error: ..." \
   --severity high
 ```
 
+Mark it resolved (or reopen / set in progress) once fixed:
+
+```bash
+node D:\Beacon\frontend\scripts\agent-bug.mjs --id <bug-uuid> --status resolved
+```
+
+The same operations are available over HTTP with header `X-Beacon-Agent-Key`:
+
+- `POST /api/agent/bugs` — `{ project, title, description?, severity? }` → `201 { bug }`
+- `PATCH /api/agent/bugs/:id/status` — `{ status: 'open'|'in_progress'|'resolved' }` → `200 <bug>`
+
 Rules:
 - Report a bug only after it is confirmed (reproduced, or a concrete error in logs/tests/build). No guesses.
-- `--project` is the project you are working on (e.g. `Gawe`, `TryoutSim`, or a custom name). Beacon creates it if it is new.
+- `--project` is the project you are working on (e.g. `Gawe`, `TryoutSim`, or a custom name). Must be in the agent's `allowed_projects`.
 - `--title`: 3–100 characters, what is broken.
 - `--description`: steps to reproduce, expected, actual, exact error text (optional but strongly preferred).
 - `--severity`: `critical`, `high`, `medium` (default) or `low`.
+- `--id`: UUID of the bug returned when reporting. Status updates are checked against the same `allowed_projects`.
+- Only set `--status resolved` after the fix is verified; the change is recorded in the activity log with the agent name.
 - One call per bug. Do not report the same bug twice.
 
-The report is queued in `frontend/.beacon/inbox/` and appears in Beacon automatically within ~5 seconds while the Beacon dev server is running. If Beacon is closed, the report waits in the inbox until it opens. The script exits non-zero with field errors when the payload is invalid.
+For local dev without a token, `frontend/scripts/report-bug.mjs` still queues new bug reports in `frontend/.beacon/inbox/`; the Vite dev server imports them within ~5 seconds. That inbox is report-only and cannot change status.
 
 ## Repository notes
 
