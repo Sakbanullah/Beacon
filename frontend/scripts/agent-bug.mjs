@@ -68,7 +68,7 @@ if (args.help) {
 }
 
 const env = rootEnv()
-const key = args.key || process.env.BEACON_AGENT_KEY || env.BEACON_AGENT_KEY
+const key = args.key || env.BEACON_AGENT_KEY || process.env.BEACON_AGENT_KEY
 const base = args.api || process.env.BEACON_API_URL || env.BEACON_API_URL || 'http://127.0.0.1:8081/api'
 if (!key) {
   process.stderr.write(`BEACON_AGENT_KEY is required (root .env or --key).\n`)
