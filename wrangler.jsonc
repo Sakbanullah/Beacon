@@ -26,9 +26,10 @@
   },
   // Workers Builds checks out the repo without dependency installs, so the
   // Worker bundle cannot resolve `pg` / `@supabase/supabase-js` unless this
-  // build step installs them. It also builds the SPA assets the Worker serves.
+  // build step installs them. Workers Builds runs it from `frontend/`, so the
+  // command falls back to the repository-root path used by local deploys.
   "build": {
-    "command": "node scripts/prepare-deploy.mjs"
+    "command": "node ../scripts/prepare-deploy.mjs || node scripts/prepare-deploy.mjs"
   },
   "secrets": {
     "required": [
