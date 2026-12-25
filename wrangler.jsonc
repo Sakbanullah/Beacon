@@ -24,6 +24,12 @@
       "NODE_ENV": "development"
     }
   },
+  // Workers Builds checks out the repo without dependency installs, so the
+  // Worker bundle cannot resolve `pg` / `@supabase/supabase-js` unless this
+  // build step installs them. It also builds the SPA assets the Worker serves.
+  "build": {
+    "command": "node scripts/prepare-deploy.mjs"
+  },
   "secrets": {
     "required": [
       "SUPABASE_URL",
