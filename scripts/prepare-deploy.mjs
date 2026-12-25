@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * Install the dependencies the Worker bundle and SPA need, then build the SPA.
+ * Install the backend dependencies the Worker bundle resolves at build time.
  *
  * Wrangler's custom build runs before bundling `backend/worker/entry.mjs`, so a
  * checkout without `npm ci` fails to resolve `pg` and `@supabase/supabase-js`.
- * `allow-scripts` comes from npm config exported by `npx`, which npm rejects for
- * project-scoped installs, so it is removed from the child environment.
+ * Workers Builds already builds the SPA assets. `allow-scripts` comes from npm
+ * config exported by `npx`, which npm rejects for project-scoped installs, so it
+ * is removed from the child environment.
  */
 import { spawnSync } from 'node:child_process'
 
@@ -14,11 +15,7 @@ for (const key of Object.keys(env)) {
   if (/^npm_config_allow[_-]scripts$/i.test(key)) delete env[key]
 }
 
-const steps = [
-  'npm --prefix backend ci --no-audit --no-fund',
-  'npm --prefix frontend ci --no-audit --no-fund',
-  'npm --prefix frontend run build',
-]
+const steps = ['npm --prefix backend ci --no-audit --no-fund']
 
 for (const command of steps) {
   const result = spawnSync(command, { stdio: 'inherit', env, shell: true })
