@@ -15,6 +15,15 @@
   "vars": {
     "NODE_ENV": "production"
   },
+  // Required by `wrangler preview` (Workers Builds preview builds). No production
+  // bindings here on purpose: previews must not read or write the live Supabase
+  // database. Add a separate Hyperdrive config and Preview secrets to Preview
+  // Base if a preview ever needs data.
+  "previews": {
+    "vars": {
+      "NODE_ENV": "development"
+    }
+  },
   "secrets": {
     "required": [
       "SUPABASE_URL",
