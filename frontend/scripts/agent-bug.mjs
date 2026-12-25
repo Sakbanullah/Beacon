@@ -6,6 +6,7 @@
  * BEACON_API_URL (default http://127.0.0.1:8081/api).
  *
  * Usage:
+ *   node agent-bug.mjs --list [--status open] [--project "Gawe"] [--severity high] [--search login] [--json]
  *   node agent-bug.mjs --project "Gawe" --title "Login returns 500" [--description "..."] [--severity high]
  *   node agent-bug.mjs --id <bug-uuid> --status resolved
  */
@@ -14,6 +15,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HELP = `Usage:
+  node agent-bug.mjs --list [--status open|in_progress|resolved] [--project <name>] [--severity critical|high|medium|low] [--search <text>] [--json]
   node agent-bug.mjs --project <name> --title <title> [--description <text>] [--severity critical|high|medium|low]
   node agent-bug.mjs --id <bug-uuid> --status open|in_progress|resolved
 
@@ -75,39 +77,22 @@ if (!key) {
 
 const text = (value) => (typeof value === 'string' ? value : '')
 
-let method
-let endpoint
-let body
-if (args.id) {
-  method = 'PATCH'
-  endpoint = `/bugs/${encodeURIComponent(text(args.id))}/status`
-  body = { status: text(args.status) || 'resolved' }
-} else {
-  method = 'POST'
-  endpoint = '/bugs'
-  body = {
-    project: text(args.project),
-    title: text(args.title),
-    description: text(args.description) || text(args.desc),
-    status: text(args.status) || 'open',
-    severity: text(args.severity) || 'medium',
+async function call(method, endpoint, body) {
+  let response
+  try {
+    response = await fetch(`${base.replace(/\/$/, '')}${endpoint}`, {
+      method,
+      headers: body === undefined
+        ? { 'X-Beacon-Agent-Key': key }
+        : { 'Content-Type': 'application/json', 'X-Beacon-Agent-Key': key },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch (error) {
+    process.stderr.write(`Request failed: ${error.message}\n`)
+    process.exit(1)
   }
-}
-
-let response
-try {
-  response = await fetch(`${base.replace(/\/$/, '')}/agent${endpoint}`, {
-    method,
-    headers: { 'Content-Type': 'application/json', 'X-Beacon-Agent-Key': key },
-    body: JSON.stringify(body),
-  })
-} catch (error) {
-  process.stderr.write(`Request failed: ${error.message}\n`)
-  process.exit(1)
-}
-
-const payload = await response.json().catch(() => null)
-if (!response.ok) {
+  const payload = await response.json().catch(() => null)
+  if (response.ok) return payload
   const error = payload?.error
   if (error?.fieldErrors) {
     for (const [field, message] of Object.entries(error.fieldErrors)) {
@@ -120,5 +105,37 @@ if (!response.ok) {
   process.exit(1)
 }
 
-const bug = payload?.bug ?? payload
-process.stdout.write(`${method === 'PATCH' ? 'Status updated' : 'Reported bug'} ${bug.id}: ${bug.project} / ${bug.title} → ${bug.status}\n`)
+if (args.list) {
+  const query = new URLSearchParams()
+  for (const filter of ['status', 'project', 'severity', 'search']) {
+    if (typeof args[filter] === 'string') query.set(filter, args[filter])
+  }
+  const bugs = await call('GET', `/agent/bugs${query.size ? `?${query}` : ''}`)
+  if (args.json) {
+    process.stdout.write(`${JSON.stringify(bugs, null, 2)}\n`)
+  } else if (!bugs.length) {
+    process.stdout.write('No bugs.\n')
+  } else {
+    for (const bug of bugs) {
+      process.stdout.write(`${bug.status}\t${bug.severity}\t${bug.project}\t${bug.id}\t${bug.title}\n`)
+    }
+  }
+  process.exit(0)
+}
+
+if (args.id) {
+  const bug = await call('PATCH', `/agent/bugs/${encodeURIComponent(text(args.id))}/status`, {
+    status: text(args.status) || 'resolved',
+  })
+  process.stdout.write(`Status updated ${bug.id}: ${bug.project} / ${bug.title} → ${bug.status}\n`)
+} else {
+  const payload = await call('POST', '/agent/bugs', {
+    project: text(args.project),
+    title: text(args.title),
+    description: text(args.description) || text(args.desc),
+    status: text(args.status) || 'open',
+    severity: text(args.severity) || 'medium',
+  })
+  const bug = payload?.bug ?? payload
+  process.stdout.write(`Reported bug ${bug.id}: ${bug.project} / ${bug.title} → ${bug.status}\n`)
+}

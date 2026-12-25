@@ -32,6 +32,10 @@ function createBugRepository(db) {
       params.push(query.project)
       clauses.push(`b.project = $${params.length}`)
     }
+    if (Array.isArray(query.projects)) {
+      params.push(query.projects)
+      clauses.push(`b.project = any($${params.length})`)
+    }
     if (query.severity) {
       params.push(query.severity)
       clauses.push(`b.severity = $${params.length}`)

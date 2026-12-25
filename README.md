@@ -145,10 +145,21 @@ Mark it resolved (or reopen / set in progress) once fixed:
 node D:\Beacon\frontend\scripts\agent-bug.mjs --id <bug-uuid> --status resolved
 ```
 
+List the bugs the token can see (default: newest first, scoped to `allowed_projects`):
+
+```bash
+node D:\Beacon\frontend\scripts\agent-bug.mjs --list
+node D:\Beacon\frontend\scripts\agent-bug.mjs --list --status open --project "Gawe"
+node D:\Beacon\frontend\scripts\agent-bug.mjs --list --search login --json
+```
+
 The same operations are available over HTTP with header `X-Beacon-Agent-Key`:
 
+- `GET /api/agent/bugs?status=&project=&severity=&search=&sort=&order=` → `200 [bug]` (only the agent's projects)
 - `POST /api/agent/bugs` — `{ project, title, description?, severity? }` → `201 { bug }`
 - `PATCH /api/agent/bugs/:id/status` — `{ status: 'open'|'in_progress'|'resolved' }` → `200 <bug>`
+
+Requesting `?project=` outside `allowed_projects` returns `403 forbidden`.
 
 Rules:
 - Report a bug only after it is confirmed (reproduced, or a concrete error in logs/tests/build). No guesses.

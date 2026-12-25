@@ -48,6 +48,24 @@ async function createAgentBug(req, res, { db, bugs, config, requestId, agent }) 
   return sendJson(res, 201, { bug: toPublicBug({ ...row, bug_notes: [] }) })
 }
 
+async function listAgentBugs(req, res, { bugs, requestId, agent }) {
+  const url = new URL(req.url, 'http://localhost')
+  const allowed = agent.allowed_projects ?? []
+  const project = url.searchParams.get('project')
+  if (project && !allowed.includes(project)) {
+    return sendError(res, 403, 'forbidden', 'Agent is not allowed to read bugs for this project.', { requestId })
+  }
+  const rows = await bugs.listBugs({
+    status: url.searchParams.get('status'),
+    severity: url.searchParams.get('severity'),
+    search: url.searchParams.get('search'),
+    sort: url.searchParams.get('sort') ?? 'updated_at',
+    order: url.searchParams.get('order') === 'asc' ? 'asc' : 'desc',
+    projects: project ? [project] : allowed,
+  })
+  return sendJson(res, 200, rows)
+}
+
 async function setAgentBugStatus(req, res, { db, bugs, config, requestId, agent, id }) {
   const body = await readJson(req, config.bodyLimitBytes)
   if (!STATUSES.includes(body?.status)) {
@@ -79,6 +97,9 @@ async function handleAgentBugs(req, res, ctx) {
   if (!agent) return sendError(res, 401, 'unauthenticated', 'Invalid agent key.', { requestId })
 
   const segments = ctx.pathname.split('/').filter(Boolean)
+  if (req.method === 'GET' && segments.length === 3) {
+    return listAgentBugs(req, res, { ...ctx, agent })
+  }
   if (req.method === 'POST' && segments.length === 3) {
     return createAgentBug(req, res, { ...ctx, agent })
   }
